@@ -4,6 +4,7 @@ import memberController from "./controllers/member.controller";
 import productController from "./controllers/product.controller";
 import wishlistController from "./controllers/wishlist.controller";
 import reviewController from "./controllers/review.controller";
+import orderController from "./controllers/order.controller";
 import makeUploader from "./libs/utils/uploder";
 
 /** ==============================
@@ -84,5 +85,25 @@ router.delete(
   memberController.verifyAuth,
   reviewController.deleteReview,
 );
+/** ==============================
+ *  ORDER ROUTES
+ *  ============================== */
 
+router.post(
+  "/order/create",
+  memberController.verifyAuth,
+  orderController.createOrder,
+);
+
+router.get(
+  "/order/all",
+  memberController.verifyAuth,
+  orderController.getMyOrders,
+);
+
+router.post(
+  "/order/update",
+  memberController.verifyAuth,
+  orderController.updateOrder,
+);
 export default router;
