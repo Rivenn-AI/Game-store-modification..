@@ -2,6 +2,8 @@ import express from "express";
 const router = express.Router();
 import memberController from "./controllers/member.controller";
 import productController from "./controllers/product.controller";
+import wishlistController from "./controllers/wishlist.controller";
+import reviewController from "./controllers/review.controller";
 import makeUploader from "./libs/utils/uploder";
 
 /** ==============================
@@ -49,6 +51,38 @@ router.get(
   "/product/:id",
   memberController.retrieveAuth,
   productController.getProduct,
+);
+/** ==============================
+ *  WISHLIST ROUTES
+ *  ============================== */
+
+router.post(
+  "/wishlist/toggle",
+  memberController.verifyAuth,
+  wishlistController.toggleWishlist,
+);
+
+router.get(
+  "/wishlist/all",
+  memberController.verifyAuth,
+  wishlistController.getMyWishlist,
+);
+/** ==============================
+ *  REVIEW / COMMENT ROUTES
+ *  ============================== */
+
+router.post(
+  "/review/create",
+  memberController.verifyAuth,
+  reviewController.createReview,
+);
+
+router.get("/review/:productId", reviewController.getProductReviews);
+
+router.delete(
+  "/review/:id",
+  memberController.verifyAuth,
+  reviewController.deleteReview,
 );
 
 export default router;
