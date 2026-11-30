@@ -1,4 +1,4 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import Errors, { HttpCode } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import { ExtendedRequest } from "../libs/types/member";
@@ -51,6 +51,32 @@ orderController.updateOrder = async (req: ExtendedRequest, res: Response) => {
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error, updateOrder:", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
+    else res.status(Errors.standard.code).json(Errors.standard);
+  }
+};
+
+// 4. Admin: barcha buyurtmalar sahifasi
+orderController.getAllOrders = async (req: Request, res: Response) => {
+  try {
+    console.log("getAllOrders");
+    const result = await orderService.getAllOrders();
+    res.render("orders", { orders: result });
+  } catch (err) {
+    console.log("Error, getAllOrders:", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
+    else res.status(Errors.standard.code).json(Errors.standard);
+  }
+};
+
+// 5. Admin: orderni jo'natish va mijozga xabar berish
+orderController.shipOrder = async (req: Request, res: Response) => {
+  try {
+    console.log("shipOrder");
+    const result = await orderService.shipOrder(req.body.orderId);
+    res.status(HttpCode.OK).json({ data: result });
+  } catch (err) {
+    console.log("Error, shipOrder:", err);
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }

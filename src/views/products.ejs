@@ -1,0 +1,168 @@
+<%
+  const collections = ["GAMING_PC", "LAPTOP", "MONITOR", "ACCESSORY", "COMPONENT", "OTHER"];
+  const brands = ["ASUS_ROG", "MSI", "RAZER", "CORSAIR", "LOGITECH", "LENOVO_LEGION", "OTHER"];
+  const statuses = ["PAUSE", "PROCESS", "DELETE"];
+  const pretty = (text) => String(text).replace(/_/g, " ");
+%>
+<%- include("includes/header", { title: "Products", css: "products" }) %>
+
+<div class="layout">
+  <%- include("includes/sidebar", { active: "products" }) %>
+
+  <main class="content">
+    <header class="page-head">
+      <h1>Products</h1>
+      <button type="button" class="key key-main" id="open-form">New product</button>
+    </header>
+
+    <form
+      class="product-form"
+      id="product-form"
+      action="/admin/product/create"
+      method="POST"
+      enctype="multipart/form-data"
+    >
+      <h2>New product</h2>
+
+      <div class="field-grid">
+        <label class="field">
+          Name
+          <input type="text" name="productName" required />
+        </label>
+        <label class="field">
+          Status
+          <select name="productStatus">
+            <option value="PAUSE">PAUSE</option>
+            <option value="PROCESS">PROCESS</option>
+          </select>
+        </label>
+        <label class="field">
+          Collection
+          <select name="productCollection">
+            <% collections.forEach((item) => { %>
+            <option value="<%= item %>"><%= pretty(item) %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="field">
+          Brand
+          <select name="productBrand">
+            <% brands.forEach((brand) => { %>
+            <option value="<%= brand %>"><%= pretty(brand) %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="field">
+          Price ($)
+          <input type="number" name="productPrice" min="0" step="0.01" required />
+        </label>
+        <label class="field">
+          In stock
+          <input type="number" name="productLeftCount" min="0" step="1" required />
+        </label>
+      </div>
+
+      <label class="field">
+        Description
+        <textarea name="productDesc" rows="4"></textarea>
+      </label>
+
+      <label class="field">
+        Images (1 to 5, jpg, png or webp)
+        <input
+          type="file"
+          name="productImages"
+          id="product-images"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          required
+        />
+      </label>
+      <div class="image-preview" id="image-preview"></div>
+
+      <div class="form-actions">
+        <button type="submit" class="key key-main">Create</button>
+        <button type="button" class="key" id="close-form">Cancel</button>
+      </div>
+    </form>
+
+    <div class="filters">
+      <input type="search" id="search" placeholder="Search by name" aria-label="Search by name" />
+      <select id="filter-collection" aria-label="Filter by collection">
+        <option value="">All collections</option>
+        <% collections.forEach((item) => { %>
+        <option value="<%= item %>"><%= pretty(item) %></option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Collection</th>
+            <th>Price ($)</th>
+            <th>In stock</th>
+            <th>Views</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% products.forEach((product) => { %>
+          <tr
+            class="product-row"
+            data-name="<%= product.productName.toLowerCase() %>"
+            data-collection="<%= product.productCollection %>"
+          >
+            <td>
+              <div class="cell-media">
+                <% if (product.productImages[0]) { %>
+                <img src="/<%= product.productImages[0] %>" alt="" loading="lazy" />
+                <% } %>
+                <div>
+                  <strong><%= product.productName %></strong>
+                  <small><%= pretty(product.productBrand) %></small>
+                </div>
+              </div>
+            </td>
+            <td><%= pretty(product.productCollection) %></td>
+            <td>
+              <input
+                class="product-edit" type="number" min="0" step="0.01" aria-label="Price"
+                data-id="<%= product._id %>" data-field="productPrice"
+                data-saved="<%= product.productPrice %>" value="<%= product.productPrice %>"
+              />
+            </td>
+            <td>
+              <input
+                class="product-edit" type="number" min="0" step="1" aria-label="In stock"
+                data-id="<%= product._id %>" data-field="productLeftCount"
+                data-saved="<%= product.productLeftCount %>" value="<%= product.productLeftCount %>"
+              />
+            </td>
+            <td><%= product.productViews %></td>
+            <td>
+              <select
+                class="product-edit status" aria-label="Status"
+                data-id="<%= product._id %>" data-field="productStatus"
+                data-saved="<%= product.productStatus %>" data-status="<%= product.productStatus %>"
+              >
+                <% statuses.forEach((status) => { %>
+                <option value="<%= status %>" <%= product.productStatus === status ? "selected" : "" %>><%= status %></option>
+                <% }) %>
+              </select>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <p class="empty" id="empty" <%= products.length ? "hidden" : "" %>>
+        <%= products.length ? "No product matches this search." : "No products yet. Add your first one." %>
+      </p>
+    </div>
+  </main>
+</div>
+
+<script src="/js/products.js"></script>
+<%- include("includes/footer") %>

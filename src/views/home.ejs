@@ -1,0 +1,11 @@
+<%- include("includes/header", { title: "Home", css: "home" }) %>
+
+<div class="orb" id="orb" aria-hidden="true"></div>
+
+<div class="layout">
+  <%- include("includes/sidebar", { active: "home" }) %>
+</div>
+
+<script src="/js/holo-orb.js"></script>
+<script src="/js/home.js"></script>
+<%- include("includes/footer") %>

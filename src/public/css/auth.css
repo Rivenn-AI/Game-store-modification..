@@ -1,0 +1,44 @@
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: var(--side);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--cap);
+}
+
+.auth-form-wide {
+  max-width: 640px;
+}
+
+.auth-back {
+  align-self: flex-start;
+}
+
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.photo-field .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-preview {
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  object-fit: cover;
+}

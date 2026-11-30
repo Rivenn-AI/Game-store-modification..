@@ -3,6 +3,7 @@ const routerAdmin = express.Router();
 import adminController from "./controllers/admin.controller";
 import productController from "./controllers/product.controller";
 import makeUploader from "./libs/utils/uploder";
+import orderController from "./controllers/order.controller";
 
 /** Admin Auth & Dashboard **/
 routerAdmin.get("/", adminController.goHome);
@@ -53,6 +54,18 @@ routerAdmin.post(
   "/user/edit",
   adminController.verifyAdmin,
   adminController.updateChosenUser,
+);
+/** Order Management  **/
+routerAdmin.get(
+  "/order/all",
+  adminController.verifyAdmin,
+  orderController.getAllOrders,
+);
+
+routerAdmin.post(
+  "/order/ship",
+  adminController.verifyAdmin,
+  orderController.shipOrder,
 );
 
 export default routerAdmin;

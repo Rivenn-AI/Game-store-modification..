@@ -1,0 +1,23 @@
+/* Home qora fonli, shuning uchun yon panel ranglari shu yerda almashadi */
+:root {
+  --side-title: #fff;
+  --side-text: #b9b2ab;
+  --side-active: #ffc53d;
+}
+
+body {
+  background:
+    radial-gradient(900px 700px at 50% 50%, #0e0905 0%, #040404 62%) fixed,
+    #040404;
+  overflow: hidden;
+}
+
+.sidebar {
+  z-index: 2;
+  background: none;
+}
+
+.orb {
+  position: fixed;
+  inset: 0;
+}

@@ -12,16 +12,19 @@ import {
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
 import MemberService from "./Member.service";
+import NotificationService from "./Notification.service";
 
 class OrderService {
   private readonly orderModel;
   private readonly orderItemModel;
   private readonly memberService;
+  private readonly notificationService;
 
   constructor() {
     this.orderModel = OrderModel;
     this.orderItemModel = OrderItemModel;
     this.memberService = new MemberService();
+    this.notificationService = new NotificationService();
   }
 
   // 1. Yangi buyurtma yaratish
@@ -115,11 +118,20 @@ class OrderService {
     const orderId = shapeIntoMongooseObjectId(input.orderId);
     const orderStatus = input.orderStatus;
 
+    // SHIPPED statusini faqat admin qo'ya oladi
+    if (orderStatus === OrderStatus.SHIPPED) {
+      throw new Errors(HttpCode.FORBIDDEN, Message.UPDATE_FAILED);
+    }
+
     const result = await this.orderModel
       .findOneAndUpdate(
         {
           memberId: memberId,
           _id: orderId,
+          // Jo'natilgan orderni mijoz faqat FINISH (qabul qildim) qila oladi
+          ...(orderStatus !== OrderStatus.FINISH && {
+            orderStatus: { $ne: OrderStatus.SHIPPED },
+          }),
         },
         { orderStatus: orderStatus },
         { new: true },
@@ -134,6 +146,80 @@ class OrderService {
     }
 
     return result as unknown as Order;
+  }
+  /** ==============================
+   *  BSSR: ADMIN ORDERS
+   *  ============================== */
+
+  // 4. Admin: barcha buyurtmalar (mijoz va mahsulotlari bilan)
+  public async getAllOrders(): Promise<Order[]> {
+    const result = await this.orderModel
+      .aggregate([
+        { $sort: { createdAt: -1 } },
+        {
+          $lookup: {
+            from: "orderItems",
+            localField: "_id",
+            foreignField: "orderId",
+            as: "orderItems",
+          },
+        },
+        {
+          $lookup: {
+            from: "products",
+            localField: "orderItems.productId",
+            foreignField: "_id",
+            as: "productData",
+          },
+        },
+        {
+          $lookup: {
+            from: "members",
+            localField: "memberId",
+            foreignField: "_id",
+            as: "memberData",
+          },
+        },
+        { $unwind: { path: "$memberData", preserveNullAndEmptyArrays: true } },
+        // $lookup "select: false" ni hisobga olmaydi, parolni o'zimiz olib tashlaymiz
+        { $project: { "memberData.memberPassword": 0 } },
+      ])
+      .exec();
+
+    return result as unknown as Order[];
+  }
+
+  // 5. Admin: orderni jo'natish (PROCESS -> SHIPPED) va mijozga xabar berish
+  public async shipOrder(id: string): Promise<Order> {
+    const orderId = shapeIntoMongooseObjectId(id);
+
+    // Faqat to'langan (PROCESS) order jo'natiladi, ikki marta bosilsa xabar takrorlanmaydi
+    const result = await this.orderModel
+      .findOneAndUpdate(
+        { _id: orderId, orderStatus: OrderStatus.PROCESS },
+        { orderStatus: OrderStatus.SHIPPED },
+        { new: true },
+      )
+      .exec();
+
+    if (!result) throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+
+    const order = result as unknown as Order;
+    try {
+      await this.notificationService.notifyShipped(order);
+    } catch (err) {
+      console.log("Error, model:shipOrder:", err);
+      // Xabar yozilmasa, status ortga qaytadi va admin qayta urinishi mumkin
+      await this.orderModel
+        .updateOne(
+          { _id: orderId, orderStatus: OrderStatus.SHIPPED },
+          { orderStatus: OrderStatus.PROCESS },
+        )
+        .exec();
+      throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.UPDATE_FAILED);
+    }
+
+    return order;
   }
 }
 

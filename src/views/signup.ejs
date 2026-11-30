@@ -1,0 +1,47 @@
+<%- include("includes/header", { title: "Sign up", css: "auth" }) %>
+
+<main class="auth-page">
+  <form
+    class="auth-form auth-form-wide"
+    id="signup-form"
+    action="/admin/signup"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <a class="auth-back" href="/admin">Back to home</a>
+    <h1>Create the admin account</h1>
+
+    <div class="field-grid">
+      <label class="field">
+        Store name
+        <input type="text" name="memberNick" autocomplete="username" required />
+      </label>
+      <label class="field">
+        Phone
+        <input type="tel" name="memberPhone" autocomplete="tel" required />
+      </label>
+      <label class="field">
+        Password
+        <input type="password" name="memberPassword" class="member-password" autocomplete="new-password" required />
+      </label>
+      <label class="field">
+        Repeat password
+        <input type="password" class="confirm-password" autocomplete="new-password" required />
+      </label>
+    </div>
+
+    <div class="photo-field">
+      <img class="photo-preview" alt="Store photo preview" hidden />
+      <label class="field">
+        Store photo (jpg, png or webp)
+        <input type="file" name="memberImage" class="member-image" accept="image/jpeg,image/png,image/webp" required />
+      </label>
+    </div>
+
+    <button class="key key-main" type="submit">Sign up</button>
+    <p>Already have an account? <a href="/admin/login">Log in</a></p>
+  </form>
+</main>
+
+<script src="/js/signup.js"></script>
+<%- include("includes/footer") %>

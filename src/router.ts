@@ -5,6 +5,7 @@ import productController from "./controllers/product.controller";
 import wishlistController from "./controllers/wishlist.controller";
 import reviewController from "./controllers/review.controller";
 import orderController from "./controllers/order.controller";
+import notificationController from "./controllers/notification.controller";
 import makeUploader from "./libs/utils/uploder";
 
 /** ==============================
@@ -105,5 +106,20 @@ router.post(
   "/order/update",
   memberController.verifyAuth,
   orderController.updateOrder,
+);
+/** ==============================
+ *  NOTIFICATION ROUTES
+ *  ============================== */
+
+router.get(
+  "/notification/all",
+  memberController.verifyAuth,
+  notificationController.getMyNotifications,
+);
+
+router.post(
+  "/notification/read",
+  memberController.verifyAuth,
+  notificationController.readMyNotifications,
 );
 export default router;

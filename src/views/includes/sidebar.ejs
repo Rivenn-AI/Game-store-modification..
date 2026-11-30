@@ -1,0 +1,17 @@
+<% const isAdmin = locals.member && locals.member.memberType === "ADMIN"; %>
+<aside class="sidebar">
+  <a class="brand" href="/admin">GameStore</a>
+
+  <nav class="side-nav">
+    <a class="<%= active === 'home' ? 'is-active' : '' %>" href="/admin">Home</a>
+    <% if (isAdmin) { %>
+    <a class="<%= active === 'products' ? 'is-active' : '' %>" href="/admin/product/all">Products</a>
+    <a class="<%= active === 'users' ? 'is-active' : '' %>" href="/admin/user/all">Users</a>
+    <a class="<%= active === 'orders' ? 'is-active' : '' %>" href="/admin/order/all">Orders</a>
+    <a class="logout" href="/admin/logout" onclick="return confirm('Do you want to log out?')">Log out</a>
+    <% } else { %>
+    <a href="/admin/login">Log in</a>
+    <a href="/admin/signup">Sign up</a>
+    <% } %>
+  </nav>
+</aside>

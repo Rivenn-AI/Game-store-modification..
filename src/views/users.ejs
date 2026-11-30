@@ -1,0 +1,63 @@
+<% const statuses = ["ACTIVE", "BLOCK", "DELETE"]; %>
+<%- include("includes/header", { title: "Users", css: "users" }) %>
+
+<div class="layout">
+  <%- include("includes/sidebar", { active: "users" }) %>
+
+  <main class="content">
+    <header class="page-head">
+      <h1>Users</h1>
+      <span><%= users.length %> registered</span>
+    </header>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Phone</th>
+            <th>Points</th>
+            <th>Joined</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach((user) => { %>
+          <tr>
+            <td>
+              <div class="cell-media">
+                <% if (user.memberImage) { %>
+                <img src="/<%= user.memberImage %>" alt="" loading="lazy" />
+                <% } else { %>
+                <span class="avatar"><%= user.memberNick.charAt(0).toUpperCase() %></span>
+                <% } %>
+                <strong><%= user.memberNick %></strong>
+              </div>
+            </td>
+            <td><%= user.memberPhone %></td>
+            <td><%= user.memberPoints %></td>
+            <td><%= user.createdAt ? new Date(user.createdAt).toISOString().slice(0, 10) : "" %></td>
+            <td>
+              <select
+                class="member-status status" aria-label="Status"
+                data-id="<%= user._id %>"
+                data-saved="<%= user.memberStatus %>" data-status="<%= user.memberStatus %>"
+              >
+                <% statuses.forEach((status) => { %>
+                <option value="<%= status %>" <%= user.memberStatus === status ? "selected" : "" %>><%= status %></option>
+                <% }) %>
+              </select>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!users.length) { %>
+      <p class="empty">No users yet. They appear here after they sign up.</p>
+      <% } %>
+    </div>
+  </main>
+</div>
+
+<script src="/js/users.js"></script>
+<%- include("includes/footer") %>

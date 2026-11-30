@@ -1,0 +1,294 @@
+:root {
+  --desk: #dde4ea;
+  --cap: #f8fafc;
+  --ink: #14243a;
+  --muted: #526277;
+  --side: #c9d5e0;
+  --side-title: #14243a;
+  --side-text: #3f4f64;
+  --side-active: #2348b5;
+  --blue: #2f5bd7;
+  --green: #1d7a4c;
+  --red: #c22f3b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font:
+    400 16px/1.5 "Rubik",
+    sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+a {
+  color: var(--blue);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Layout */
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.content {
+  width: 100%;
+  max-width: 1320px;
+  padding: 32px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* Yon panel */
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  height: 100vh;
+  padding: 28px;
+  background: var(--side);
+}
+
+.sidebar :focus-visible {
+  outline-color: var(--side-active);
+}
+
+.brand {
+  color: var(--side-title);
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.side-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.side-nav a {
+  color: var(--side-text);
+  text-decoration: none;
+}
+
+.side-nav a:hover {
+  color: var(--side-title);
+}
+
+.side-nav a.is-active {
+  color: var(--side-active);
+  font-weight: 500;
+}
+
+.side-nav .logout {
+  margin-top: auto;
+}
+
+/* Yozuvli tugmalar */
+.key {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.key:hover {
+  text-decoration: underline;
+}
+
+.key:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.key-main {
+  color: var(--blue);
+}
+
+/* Form */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #8796a8;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Table */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--cap);
+}
+
+.table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--desk);
+}
+
+.cell-media {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cell-media img,
+.avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.cell-media strong {
+  font-weight: 500;
+}
+
+.cell-media small {
+  display: block;
+  color: var(--muted);
+}
+
+.status {
+  width: 130px;
+  font-weight: 500;
+}
+
+.status[data-status="PROCESS"],
+.status[data-status="ACTIVE"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.status[data-status="DELETE"],
+.status[data-status="BLOCK"] {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.empty {
+  padding: 32px 16px;
+  color: var(--muted);
+}
+
+/* Xabar */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  max-width: calc(100vw - 48px);
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  visibility: hidden;
+}
+
+.toast.is-open {
+  visibility: visible;
+}
+
+.toast.is-error {
+  background: var(--red);
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    gap: 12px;
+    height: auto;
+    padding: 16px;
+  }
+
+  .side-nav {
+    flex-flow: row wrap;
+  }
+
+  .side-nav .logout {
+    margin-top: 0;
+  }
+
+  .content {
+    padding: 20px 16px;
+  }
+}

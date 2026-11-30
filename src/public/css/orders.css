@@ -1,0 +1,53 @@
+.table td {
+  vertical-align: top;
+}
+
+.order-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.order-item + .order-item {
+  margin-top: 8px;
+}
+
+.order-item img {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.order-count {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.order-status {
+  font-weight: 500;
+}
+
+.order-status[data-status="FINISH"] {
+  color: var(--green);
+}
+
+.order-status[data-status="DELETE"] {
+  color: var(--red);
+}
+
+.order-status[data-status="SHIPPED"] {
+  color: var(--green);
+}
+
+.ship-btn {
+  display: block;
+  text-decoration: underline;
+}
+
+.ship-note {
+  display: block;
+  color: var(--muted);
+}

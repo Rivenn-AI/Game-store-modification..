@@ -1,0 +1,23 @@
+<%- include("includes/header", { title: "Log in", css: "auth" }) %>
+
+<main class="auth-page">
+  <form class="auth-form" action="/admin/login" method="POST">
+    <a class="auth-back" href="/admin">Back to home</a>
+    <h1>Log in to GameStore</h1>
+
+    <label class="field">
+      Store name
+      <input type="text" name="memberNick" autocomplete="username" required />
+    </label>
+
+    <label class="field">
+      Password
+      <input type="password" name="memberPassword" autocomplete="current-password" required />
+    </label>
+
+    <button class="key key-main" type="submit">Log in</button>
+    <p>No admin account yet? <a href="/admin/signup">Sign up</a></p>
+  </form>
+</main>
+
+<%- include("includes/footer") %>

@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { Product } from "./product";
 import type { OrderStatus } from "../enums/order.enum";
+import type { Member } from "./member";
 
 export interface OrderItem {
   _id: Types.ObjectId;
@@ -23,6 +24,7 @@ export interface Order {
   /** Aggregate orqali biriktiriladigan maydonlar **/
   orderItems?: OrderItem[];
   productData?: Product[];
+  memberData?: Member;
 }
 
 export interface OrderItemInput {

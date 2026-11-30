@@ -1,0 +1,82 @@
+<%
+  const money = (value) => "$" + Number(value).toFixed(2);
+  const when = (date) =>
+    new Date(date).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+%>
+<%- include("includes/header", { title: "Orders", css: "orders" }) %>
+
+<div class="layout">
+  <%- include("includes/sidebar", { active: "orders" }) %>
+
+  <main class="content">
+    <header class="page-head">
+      <h1>Orders</h1>
+      <span><%= orders.length %> in total</span>
+    </header>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Ordered items</th>
+            <th>Delivery</th>
+            <th>Total</th>
+            <th>Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% orders.forEach((order) => { %>
+          <% const customer = order.memberData; %>
+          <tr>
+            <td>
+              <div class="cell-media">
+                <% if (customer && customer.memberImage) { %>
+                <img src="/<%= customer.memberImage %>" alt="" loading="lazy" />
+                <% } %>
+                <div>
+                  <strong><%= customer ? customer.memberNick : "Deleted user" %></strong>
+                  <% if (customer) { %>
+                  <small><%= customer.memberPhone %></small>
+                  <small><%= customer.memberAddress || "" %></small>
+                  <% } %>
+                </div>
+              </div>
+            </td>
+            <td>
+              <% order.orderItems.forEach((item) => { %>
+              <% const product = order.productData.find((p) => String(p._id) === String(item.productId)); %>
+              <div class="order-item">
+                <% if (product && product.productImages && product.productImages[0]) { %>
+                <img src="/<%= product.productImages[0] %>" alt="" loading="lazy" />
+                <% } %>
+                <span><%= product ? product.productName : "Deleted product" %></span>
+                <span class="order-count"><%= item.itemQuantity %> x <%= money(item.itemPrice) %></span>
+              </div>
+              <% }) %>
+            </td>
+            <td><%= money(order.orderDelivery) %></td>
+            <td><strong><%= money(order.orderTotal) %></strong></td>
+            <td><%= when(order.createdAt) %></td>
+            <td>
+              <span class="order-status" data-status="<%= order.orderStatus %>"><%= order.orderStatus %></span>
+              <% if (order.orderStatus === "PROCESS") { %>
+              <button type="button" class="key key-main ship-btn" data-id="<%= order._id %>">Shipped</button>
+              <% } else if (order.orderStatus === "PAUSE") { %>
+              <small class="ship-note">Waiting for payment</small>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!orders.length) { %>
+      <p class="empty">No orders yet. They appear here when a customer places one.</p>
+      <% } %>
+    </div>
+  </main>
+</div>
+
+<script src="/js/orders.js"></script>
+<%- include("includes/footer") %>
