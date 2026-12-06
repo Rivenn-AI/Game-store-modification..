@@ -150,6 +150,25 @@ class MemberService {
     return result as unknown as Member;
   }
 
+  /**
+   * Auth middleware uchun: token ichidagi status eskirgan bo'lishi mumkin,
+   * shuning uchun a'zoning HOZIRGI statusini bazadan tekshiramiz.
+   * BLOCK -> 403, DELETE yoki topilmasa -> 401.
+   */
+  public async checkMemberStatus(memberId: Member["_id"]): Promise<void> {
+    const member = await this.memberModel
+      .findById(shapeIntoMongooseObjectId(memberId), { memberStatus: 1 })
+      .lean()
+      .exec();
+
+    if (!member || member.memberStatus === MemberStatus.DELETE) {
+      throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+    }
+    if (member.memberStatus === MemberStatus.BLOCK) {
+      throw new Errors(HttpCode.FORBIDDEN, Message.BLOCKED_USER);
+    }
+  }
+
   public async getMemberDetail(member: Member): Promise<Member> {
     const memberId = shapeIntoMongooseObjectId(member._id);
     const result = await this.memberModel

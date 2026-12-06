@@ -16,11 +16,49 @@
   gap: 12px;
 }
 
+.image-preview .preview-item {
+  position: relative;
+}
+
 .image-preview img {
+  display: block;
   width: 96px;
   height: 96px;
   border-radius: 8px;
   object-fit: cover;
+}
+
+/* birinchi rasm — mahsulotning asosiy rasmi */
+.image-preview .preview-main {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.image-preview .preview-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#image-count {
+  margin-left: 6px;
+  color: var(--blue);
 }
 
 .form-actions {

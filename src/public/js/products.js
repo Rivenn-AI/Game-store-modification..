@@ -5,31 +5,68 @@ $(function () {
   $("#open-form").on("click", () => $("#product-form").slideToggle(250));
   $("#close-form").on("click", () => {
     $("#product-form")[0].reset();
-    $("#image-preview").empty();
+    selectedImages = [];
+    renderImages();
     $("#product-form").slideUp(150);
   });
 
-  // Rasmlarni tekshirish va ko'rsatish (backend ko'pi bilan 5 ta qabul qiladi)
-  $("#product-images").on("change", function () {
-    const files = [...this.files];
-    $("#image-preview").empty();
+  /**
+   * Rasmlar (backend ko'pi bilan 5 ta qabul qiladi).
+   * Brauzer har safar fayl tanlaganda oldingi tanlovni o'chirib yuboradi,
+   * shuning uchun tanlangan rasmlarni o'zimiz yig'ib boramiz va
+   * DataTransfer orqali input'ga qayta yozamiz — forma hammasini yuboradi.
+   */
+  const MAX_IMAGES = 5;
+  const imageInput = document.getElementById("product-images");
+  let selectedImages = [];
 
-    if (files.length > 5) {
-      this.value = "";
-      showToast("Choose up to 5 images", true);
-      return;
-    }
-    if (files.some((file) => !IMAGE_TYPES.includes(file.type))) {
-      this.value = "";
-      showToast("Choose only jpg, png or webp images", true);
-      return;
-    }
+  function syncInput() {
+    const transfer = new DataTransfer();
+    selectedImages.forEach((file) => transfer.items.add(file));
+    imageInput.files = transfer.files;
+  }
 
-    files.forEach((file) => {
+  function renderImages() {
+    const $preview = $("#image-preview").empty();
+    selectedImages.forEach((file, index) => {
+      const $item = $("<div>").addClass("preview-item");
       $("<img>")
         .attr({ src: URL.createObjectURL(file), alt: file.name })
-        .appendTo("#image-preview");
+        .appendTo($item);
+      if (index === 0) $("<span>").addClass("preview-main").text("Main").appendTo($item);
+      $("<button>")
+        .attr({ type: "button", "aria-label": "Remove image" })
+        .addClass("preview-remove")
+        .text("×")
+        .on("click", () => {
+          selectedImages.splice(index, 1);
+          syncInput();
+          renderImages();
+        })
+        .appendTo($item);
+      $item.appendTo($preview);
     });
+    $("#image-count").text(`${selectedImages.length} / ${MAX_IMAGES}`);
+  }
+
+  $("#product-images").on("change", function () {
+    // bir xil rasm ikki marta qo'shilmasin (nomi, hajmi va sanasi bo'yicha)
+    const key = (file) => `${file.name}-${file.size}-${file.lastModified}`;
+    const taken = selectedImages.map(key);
+    const files = [...this.files].filter((file) => !taken.includes(key(file)));
+
+    if (files.some((file) => !IMAGE_TYPES.includes(file.type))) {
+      showToast("Choose only jpg, png or webp images", true);
+    }
+    const valid = files.filter((file) => IMAGE_TYPES.includes(file.type));
+    const room = MAX_IMAGES - selectedImages.length;
+    if (valid.length > room) {
+      showToast(`Up to ${MAX_IMAGES} images, extra ones were skipped`, true);
+    }
+
+    selectedImages = selectedImages.concat(valid.slice(0, Math.max(room, 0)));
+    syncInput();
+    renderImages();
   });
 
   // POST /admin/product/:id (narx, qoldiq yoki status)

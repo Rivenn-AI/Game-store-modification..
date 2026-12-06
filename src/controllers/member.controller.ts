@@ -135,6 +135,8 @@ memberController.getTopUsers = async (req: Request, res: Response) => {
 };
 
 // 8. QAT'IY AUTH MIDDLEWARE (Faqat login bo'lgan mijozlar o'ta oladi)
+// Token to'g'ri bo'lsa ham a'zo statusi bazadan tekshiriladi:
+// admin BLOCK qilgan zahoti keyingi so'rov 403 bilan rad etiladi.
 memberController.verifyAuth = async (
   req: ExtendedRequest,
   res: Response,
@@ -144,7 +146,10 @@ memberController.verifyAuth = async (
     const token = req.cookies["accessToken"];
     if (token) {
       const member = await authService.checkAuth(token);
-      if (member) req.member = member;
+      if (member) {
+        await memberService.checkMemberStatus(member._id);
+        req.member = member;
+      }
     }
     if (!req.member) {
       throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
@@ -152,12 +157,16 @@ memberController.verifyAuth = async (
     next();
   } catch (err) {
     console.log("Error, verifyAuth:", err);
-    if (err instanceof Errors) res.status(err.code).json(err);
-    else res.status(Errors.standard.code).json(Errors.standard);
+    if (err instanceof Errors) {
+      // yaroqsiz / bloklangan token brauzerda qolib ketmasin
+      res.clearCookie("accessToken");
+      res.status(err.code).json(err);
+    } else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
 
 // 9. IXTIYORIY AUTH MIDDLEWARE (Login bo'lgan bo'lsa member'ni oladi, bo'lmasa xato bermay o'tkazaveradi)
+// Bloklangan a'zo bu yerda mehmon (guest) sifatida o'tadi.
 memberController.retrieveAuth = async (
   req: ExtendedRequest,
   res: Response,
@@ -167,7 +176,10 @@ memberController.retrieveAuth = async (
     const token = req.cookies["accessToken"];
     if (token) {
       const member = await authService.checkAuth(token);
-      if (member) req.member = member;
+      if (member) {
+        await memberService.checkMemberStatus(member._id);
+        req.member = member;
+      }
     }
     next();
   } catch (err) {
