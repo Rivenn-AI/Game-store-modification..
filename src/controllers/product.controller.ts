@@ -4,7 +4,7 @@ import { T } from "../libs/types/common";
 import ProductService from "../models/Product.service";
 import { ProductInput, ProductInquiry } from "../libs/types/product";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
-import { ProductCollection } from "../libs/enums/product.enum";
+import { ProductBrand, ProductCollection } from "../libs/enums/product.enum";
 
 const productService = new ProductService();
 const productController: T = {};
@@ -17,16 +17,20 @@ const productController: T = {};
 productController.getProducts = async (req: Request, res: Response) => {
   try {
     console.log("getProducts");
-    const { page, limit, order, productCollection, search } = req.query;
+    const { page, limit, order, productCollection, productBrand, search } =
+      req.query;
 
     const inquiry: ProductInquiry = {
-      order: String(order ?? "createdAt"),
-      page: Number(page ?? 1),
-      limit: Number(limit ?? 10),
+      order: String(order),
+      page: Number(page),
+      limit: Number(limit),
     };
 
     if (productCollection) {
       inquiry.productCollection = productCollection as ProductCollection;
+    }
+    if (productBrand) {
+      inquiry.productBrand = productBrand as ProductBrand;
     }
     if (search) inquiry.search = String(search);
 
@@ -44,7 +48,10 @@ productController.getProduct = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("getProduct");
     const { id } = req.params;
-    const result = await productService.getProduct(id);
+    // Login bo'lgan bo'lsa a'zo ID'si (retrieveAuth), aks holda null
+    const memberId = req.member?._id ?? null,
+      // Mahsulotni topish va ko'rishlar sonini (views) hisoblash
+      result = await productService.getProduct(memberId, id);
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error, getProduct:", err);

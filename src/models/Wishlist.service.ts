@@ -1,8 +1,8 @@
 import { shapeIntoMongooseObjectId } from "../libs/config";
 import Errors, { HttpCode, Message } from "../libs/Errors";
+import { Member } from "../libs/types/member";
 import { Wishlist } from "../libs/types/wishlist";
 import WishlistModel from "../schema/Wishlist.model";
-import { Types } from "mongoose";
 
 class WishlistService {
   private readonly wishlistModel;
@@ -11,39 +11,54 @@ class WishlistService {
     this.wishlistModel = WishlistModel;
   }
 
-  // Sevimlilarga qo'shish / olib tashlash (Toggle)
+  // 1. Sevimlilarga qo'shish / olib tashlash (Like / Unlike)
   public async toggleWishlist(
-    memberId: Types.ObjectId,
-    productId: string,
+    member: Member,
+    id: string,
   ): Promise<{ liked: boolean }> {
-    const mId = shapeIntoMongooseObjectId(memberId);
-    const pId = shapeIntoMongooseObjectId(productId);
+    const memberId = shapeIntoMongooseObjectId(member._id);
+    const productId = shapeIntoMongooseObjectId(id);
 
-    const existing = await this.wishlistModel
-      .findOne({ memberId: mId, productId: pId })
+    const exist = await this.wishlistModel
+      .findOne({ memberId: memberId, productId: productId })
       .exec();
 
-    if (existing) {
-      await this.wishlistModel.deleteOne({ _id: existing._id }).exec();
+    if (exist) {
+      await this.wishlistModel.deleteOne({ _id: exist._id }).exec();
       return { liked: false };
     }
 
     try {
-      await this.wishlistModel.create({ memberId: mId, productId: pId });
+      await this.wishlistModel.create({
+        memberId: memberId,
+        productId: productId,
+      });
       return { liked: true };
     } catch (err) {
-      console.error("Error, model:toggleWishlist:", err);
+      console.log("Error, model:toggleWishlist:", err);
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
     }
   }
 
-  // Mijozning barcha sevimli mahsulotlarini olish
-  public async getMyWishlist(memberId: Types.ObjectId): Promise<Wishlist[]> {
-    const mId = shapeIntoMongooseObjectId(memberId);
+  // 2. Mijozning sevimli mahsulotlari (mahsulot ma'lumoti bilan)
+  public async getMyWishlist(member: Member): Promise<Wishlist[]> {
+    const memberId = shapeIntoMongooseObjectId(member._id);
+
     const result = await this.wishlistModel
-      .find({ memberId: mId })
-      .populate("productId")
-      .sort({ createdAt: -1 })
+      .aggregate([
+        { $match: { memberId: memberId } },
+        { $sort: { createdAt: -1 } },
+        {
+          $lookup: {
+            from: "products",
+            localField: "productId",
+            foreignField: "_id",
+            as: "productData",
+          },
+        },
+        // Bazadan o'chirilgan mahsulotlar ro'yxatga tushmaydi
+        { $unwind: "$productData" },
+      ])
       .exec();
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);

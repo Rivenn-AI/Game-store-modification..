@@ -15,10 +15,7 @@ wishlistController.toggleWishlist = async (
   try {
     console.log("toggleWishlist");
     const { productId } = req.body;
-    const result = await wishlistService.toggleWishlist(
-      req.member._id,
-      productId,
-    );
+    const result = await wishlistService.toggleWishlist(req.member, productId);
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error, toggleWishlist:", err);
@@ -34,7 +31,7 @@ wishlistController.getMyWishlist = async (
 ) => {
   try {
     console.log("getMyWishlist");
-    const result = await wishlistService.getMyWishlist(req.member._id);
+    const result = await wishlistService.getMyWishlist(req.member);
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error, getMyWishlist:", err);

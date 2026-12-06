@@ -191,6 +191,7 @@ class OrderService {
 
   // 5. Admin: orderni jo'natish (PROCESS -> SHIPPED) va mijozga xabar berish
   public async shipOrder(id: string): Promise<Order> {
+    2005;
     const orderId = shapeIntoMongooseObjectId(id);
 
     // Faqat to'langan (PROCESS) order jo'natiladi, ikki marta bosilsa xabar takrorlanmaydi
@@ -204,20 +205,9 @@ class OrderService {
 
     if (!result) throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
 
+    // Order jo'natildi — mijozga xabar yozamiz (updateOrder'dagi addUserPoint kabi)
     const order = result as unknown as Order;
-    try {
-      await this.notificationService.notifyShipped(order);
-    } catch (err) {
-      console.log("Error, model:shipOrder:", err);
-      // Xabar yozilmasa, status ortga qaytadi va admin qayta urinishi mumkin
-      await this.orderModel
-        .updateOne(
-          { _id: orderId, orderStatus: OrderStatus.SHIPPED },
-          { orderStatus: OrderStatus.PROCESS },
-        )
-        .exec();
-      throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.UPDATE_FAILED);
-    }
+    await this.notificationService.notifyShipped(order);
 
     return order;
   }

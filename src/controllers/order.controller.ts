@@ -28,9 +28,9 @@ orderController.getMyOrders = async (req: ExtendedRequest, res: Response) => {
     console.log("getMyOrders");
     const { page, limit, orderStatus } = req.query;
     const inquiry: OrderInquiry = {
-      page: Number(page ?? 1),
-      limit: Number(limit ?? 5),
-      orderStatus: (orderStatus as OrderStatus) ?? OrderStatus.PAUSE,
+      page: Number(page),
+      limit: Number(limit),
+      orderStatus: orderStatus as OrderStatus,
     };
 
     const result = await orderService.getMyOrders(req.member, inquiry);
