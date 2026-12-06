@@ -1,5 +1,3 @@
-console.log("Orders frontend javascript file");
-
 $(function () {
   // POST /admin/order/ship
   $(".ship-btn").on("click", async function () {

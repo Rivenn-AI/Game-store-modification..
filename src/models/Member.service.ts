@@ -11,16 +11,11 @@ import * as bcrypt from "bcryptjs";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 
 class MemberService {
-  private readonly memberModel;
+  private readonly memberModel = MemberModel;
 
-  constructor() {
-    this.memberModel = MemberModel;
-  }
+  /** ADMIN **/
 
-  /** ==============================
-   *  BSSR: ADMIN AUTH & MANAGEMENT
-   *  ============================== */
-
+  // Only one admin account can exist
   public async processSignup(input: MemberInput): Promise<Member> {
     const exist = await this.memberModel
       .findOne({ memberType: MemberType.ADMIN })
@@ -71,10 +66,10 @@ class MemberService {
     const result = await this.memberModel
       .find({ memberType: MemberType.USER })
       .exec();
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result as unknown as Member[];
   }
-  // GameStore do'koni (Admin) ma'lumotlarini olish
+
+  // The store is the admin account
   public async getStore(): Promise<Member> {
     const result = await this.memberModel
       .findOne({ memberType: MemberType.ADMIN })
@@ -83,14 +78,13 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  // Eng ko'p ball (points) to'plagan faol mijozlarni olish (Top Users)
+  // Active members with the most points
   public async getTopUsers(): Promise<Member[]> {
     const result = await this.memberModel
       .find({ memberStatus: MemberStatus.ACTIVE, memberPoints: { $gte: 1 } })
       .sort({ memberPoints: -1 })
       .limit(4)
       .exec();
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result as unknown as Member[];
   }
 
@@ -103,9 +97,7 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  /** ==============================
-   *  SPA: CLIENT REST API
-   *  ============================== */
+  /** CLIENT **/
 
   public async signup(input: MemberInput): Promise<Member> {
     const salt = await bcrypt.genSalt();
@@ -150,11 +142,7 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  /**
-   * Auth middleware uchun: token ichidagi status eskirgan bo'lishi mumkin,
-   * shuning uchun a'zoning HOZIRGI statusini bazadan tekshiramiz.
-   * BLOCK -> 403, DELETE yoki topilmasa -> 401.
-   */
+  // Used by the auth middleware: BLOCK -> 403, DELETE or missing -> 401
   public async checkMemberStatus(memberId: Member["_id"]): Promise<void> {
     const member = await this.memberModel
       .findById(shapeIntoMongooseObjectId(memberId), { memberStatus: 1 })

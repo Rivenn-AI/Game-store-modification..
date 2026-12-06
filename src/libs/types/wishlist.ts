@@ -10,8 +10,3 @@ export interface Wishlist {
   /** Aggregate orqali biriktiriladigan maydon **/
   productData?: Product;
 }
-
-export interface WishlistInput {
-  memberId: Types.ObjectId;
-  productId: Types.ObjectId;
-}

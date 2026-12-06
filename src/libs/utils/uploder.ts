@@ -2,23 +2,17 @@ import path from "path";
 import multer from "multer";
 import { v4 } from "uuid";
 
-/** MULTER DISK STORAGE SOZLAMASI **/
-function getTargetImageStorage(address: string) {
-  return multer.diskStorage({
+// Saves uploaded images to uploads/<address> with a random file name
+const makeUploader = (address: string) => {
+  const storage = multer.diskStorage({
     destination: function (req, file, cb) {
       cb(null, `./uploads/${address}`);
     },
     filename: function (req, file, cb) {
       const extension = path.parse(file.originalname).ext;
-      const random_name = v4() + extension;
-      cb(null, random_name);
+      cb(null, v4() + extension);
     },
   });
-}
-
-/** Berilgan papka (products yoki members) uchun uploader yasovchi funksiya **/
-const makeUploader = (address: string) => {
-  const storage = getTargetImageStorage(address);
   return multer({ storage: storage });
 };
 

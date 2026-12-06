@@ -30,7 +30,7 @@ app.use(
   session({
     secret: String(process.env.SESSION_SECRET || "gamestore_secret"),
     cookie: {
-      maxAge: 1000 * 3600 * 6, // 6 soat
+      maxAge: 1000 * 3600 * 6, // 6 hours
     },
     store: store,
     resave: true,
@@ -38,9 +38,9 @@ app.use(
   }),
 );
 
-app.use(function (req, res, next) {
-  const sessionInstance = req.session as any;
-  res.locals.member = sessionInstance.member;
+// Makes the logged in admin available in every EJS view
+app.use((req, res, next) => {
+  res.locals.member = (req.session as any).member;
   next();
 });
 
@@ -49,7 +49,7 @@ app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
 
 /** 4-ROUTERS **/
-app.use("/admin", routerAdmin); // BSSR: Admin EJS
-app.use("/", router); // SPA: Client REST API
+app.use("/admin", routerAdmin); // Admin pages (EJS)
+app.use("/", router); // REST API for the React app
 
 export default app;

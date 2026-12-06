@@ -10,9 +10,8 @@ mongoose
   .then(() => {
     console.log("MongoDB connection succeeded (GameStore)");
     const PORT = process.env.PORT ?? 3005;
-    app.listen(PORT, function () {
-      console.info(`Server running on: http://localhost:${PORT}`);
-      console.log(`Server running on Port:${PORT}`);
+    app.listen(PORT, () => {
+      console.log(`Server running on: http://localhost:${PORT}`);
     });
   })
   .catch((err) => {

@@ -23,7 +23,7 @@ routerAdmin
 routerAdmin.get("/logout", adminController.logout);
 routerAdmin.get("/check-me", adminController.checkAuthSession);
 
-/** Product Management (Faqat tizimga kirgan Admin uchun) **/
+/** Products **/
 routerAdmin.get(
   "/product/all",
   adminController.verifyAdmin,
@@ -43,7 +43,7 @@ routerAdmin.post(
   productController.updateChosenProduct,
 );
 
-/** User Management (Faqat tizimga kirgan Admin uchun) **/
+/** Users **/
 routerAdmin.get(
   "/user/all",
   adminController.verifyAdmin,
@@ -55,7 +55,7 @@ routerAdmin.post(
   adminController.verifyAdmin,
   adminController.updateChosenUser,
 );
-/** Order Management  **/
+/** Orders **/
 routerAdmin.get(
   "/order/all",
   adminController.verifyAdmin,

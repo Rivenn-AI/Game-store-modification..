@@ -4,13 +4,9 @@ import { Member } from "../libs/types/member";
 import jwt from "jsonwebtoken";
 
 class AuthService {
-  private readonly secretToken: string;
+  private readonly secretToken = process.env.SECRET_TOKEN as string;
 
-  constructor() {
-    this.secretToken = process.env.SECRET_TOKEN as string;
-  }
-
-  // Mijoz ro'yxatdan o'tganda yoki login qilganda 24 soatlik xavfsiz JWT token generatsiya qilish
+  // Creates a JWT that is valid for AUTH_TIME hours
   public async createToken(payload: Member): Promise<string> {
     return new Promise((resolve, reject) => {
       const duration = `${AUTH_TIME}h`;
@@ -40,12 +36,10 @@ class AuthService {
     });
   }
 
-  // Kelgan tokenni tekshirish va uning ichidagi mijoz ma'lumotlarini dekod qilish
+  // Returns the member saved in the token, or null if the token is invalid
   public async checkAuth(token: string): Promise<Member | null> {
     try {
-      const result = jwt.verify(token, this.secretToken) as Member;
-      console.log(`[AUTH] Verified member: ${result.memberNick}`);
-      return result;
+      return jwt.verify(token, this.secretToken) as Member;
     } catch (err) {
       console.log("JWT verification error:", err);
       return null;

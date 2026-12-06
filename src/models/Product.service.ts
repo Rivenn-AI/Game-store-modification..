@@ -15,29 +15,19 @@ import { ViewInput } from "../libs/types/view";
 import { ViewGroup } from "../libs/enums/view.enum";
 
 class ProductService {
-  private readonly productModel;
-  public viewService;
+  private readonly productModel = ProductModel;
+  private readonly viewService = new ViewService();
 
-  constructor() {
-    this.productModel = ProductModel;
-    this.viewService = new ViewService();
-  }
+  /** ADMIN **/
 
-  /** ==============================
-   *  BSSR: ADMIN PRODUCT MANAGEMENT
-   *  ============================== */
-
-  // Barcha mahsulotlarni Admin panelda ko'rish uchun olish
   public async getAllProducts(): Promise<Product[]> {
     const result = await this.productModel
       .find()
       .sort({ updatedAt: -1 })
       .exec();
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result as unknown as Product[];
   }
 
-  // Yangi mahsulot qo'shish (Gaming PC, Laptop, Monitor va h.k.)
   public async createNewProduct(input: ProductInput): Promise<Product> {
     try {
       const result = await this.productModel.create(input);
@@ -48,7 +38,7 @@ class ProductService {
     }
   }
 
-  // Tanlangan mahsulotni tahrirlash (narxi, qoldiq soni yoki statusi PAUSE/PROCESS/DELETE)
+  // Change price, stock count or status of a product
   public async updateChosenProduct(
     id: string,
     input: ProductUpdateInput,
@@ -61,11 +51,9 @@ class ProductService {
     return result as unknown as Product;
   }
 
-  /** ==============================
-   *  SPA: CLIENT REST API
-   *  ============================== */
+  /** CLIENT **/
 
-  // Mijozlar uchun mahsulotlar ro'yxati (Kolleksiya, Brand va Search filtrlari bilan)
+  // Only products with PROCESS status are shown to customers
   public async getProducts(inquiry: ProductInquiry): Promise<Product[]> {
     const match: T = { productStatus: ProductStatus.PROCESS };
 
@@ -79,25 +67,22 @@ class ProductService {
       match.productName = { $regex: new RegExp(inquiry.search, "i") };
     }
 
-    const sort: T =
-      inquiry.order === "productPrice"
-        ? { [inquiry.order]: 1 }
-        : { [inquiry.order]: -1 };
+    // Price goes from low to high, everything else from new/popular first
+    const sort: T = { [inquiry.order]: inquiry.order === "productPrice" ? 1 : -1 };
 
     const result = await this.productModel
       .aggregate([
         { $match: match },
         { $sort: sort },
-        { $skip: (inquiry.page * 1 - 1) * inquiry.limit },
-        { $limit: inquiry.limit * 1 },
+        { $skip: (inquiry.page - 1) * inquiry.limit },
+        { $limit: inquiry.limit },
       ])
       .exec();
 
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result as unknown as Product[];
   }
 
-  // Bitta tanlangan mahsulot tafsilotini olish
+  // A logged in member's first visit adds 1 to productViews
   public async getProduct(
     memberId: Types.ObjectId | null,
     id: string,
@@ -113,7 +98,6 @@ class ProductService {
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
     if (memberId) {
-      // Bu a'zo mahsulotni oldin ko'rganmi?
       const input: ViewInput = {
         memberId: memberId,
         viewRefId: productId,
@@ -122,8 +106,6 @@ class ProductService {
       const existView = await this.viewService.checkViewExistence(input);
 
       if (!existView) {
-        // Yangi ko'rish yoziladi va productViews +1 bo'ladi
-        console.log("Planning new view");
         await this.viewService.insertMemberView(input);
         result = await this.productModel
           .findByIdAndUpdate(

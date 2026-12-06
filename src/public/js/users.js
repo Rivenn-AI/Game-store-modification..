@@ -1,5 +1,3 @@
-console.log("Users frontend javascript file");
-
 $(function () {
   // POST /admin/user/edit
   $(".member-status").on("change", function () {

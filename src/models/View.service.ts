@@ -3,13 +3,9 @@ import { View, ViewInput } from "../libs/types/view";
 import ViewModel from "../schema/View.model";
 
 class ViewService {
-  private readonly viewModel;
+  private readonly viewModel = ViewModel;
 
-  constructor() {
-    this.viewModel = ViewModel;
-  }
-
-  // Bu a'zo shu mahsulotni oldin ko'rganmi?
+  // Has this member opened the product before?
   public async checkViewExistence(input: ViewInput): Promise<View | null> {
     const view = await this.viewModel
       .findOne({
@@ -21,7 +17,6 @@ class ViewService {
     return view as unknown as View | null;
   }
 
-  // Yangi ko'rishni yozib qo'yish
   public async insertMemberView(input: ViewInput): Promise<View> {
     try {
       const result = await this.viewModel.create(input);

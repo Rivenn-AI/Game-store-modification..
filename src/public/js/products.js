@@ -1,5 +1,3 @@
-console.log("Products frontend javascript file");
-
 $(function () {
   // Formani ochish va yopish
   $("#open-form").on("click", () => $("#product-form").slideToggle(250));

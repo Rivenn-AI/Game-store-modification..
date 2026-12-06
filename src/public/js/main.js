@@ -1,5 +1,3 @@
-console.log("Main frontend javascript file");
-
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 let toastTimer;
 

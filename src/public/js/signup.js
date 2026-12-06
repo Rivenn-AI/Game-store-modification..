@@ -1,5 +1,3 @@
-console.log("Signup frontend javascript file");
-
 $(function () {
   // Tanlangan rasmni tekshirish va ko'rsatish
   $(".member-image").on("change", function () {

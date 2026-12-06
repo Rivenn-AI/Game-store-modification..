@@ -5,13 +5,9 @@ import { Order } from "../libs/types/order";
 import NotificationModel from "../schema/Notification.model";
 
 class NotificationService {
-  private readonly notificationModel;
+  private readonly notificationModel = NotificationModel;
 
-  constructor() {
-    this.notificationModel = NotificationModel;
-  }
-
-  // Order jo'natilganda mijozga xabar yozish
+  // Called when the admin ships an order
   public async notifyShipped(order: Order): Promise<void> {
     await this.notificationModel.create({
       memberId: order.memberId,
@@ -20,7 +16,7 @@ class NotificationService {
     });
   }
 
-  // Mijozning xabarlari (eng yangisi birinchi)
+  // Newest first
   public async getMyNotifications(member: Member): Promise<Notification[]> {
     const memberId = shapeIntoMongooseObjectId(member._id);
     const result = await this.notificationModel
@@ -31,7 +27,6 @@ class NotificationService {
     return result as unknown as Notification[];
   }
 
-  // Mijozning barcha xabarlarini o'qilgan deb belgilash
   public async readMyNotifications(member: Member): Promise<void> {
     const memberId = shapeIntoMongooseObjectId(member._id);
     await this.notificationModel

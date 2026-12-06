@@ -1,3 +1,5 @@
+import { Response } from "express";
+
 export enum HttpCode {
   OK = 200,
   CREATED = 201,
@@ -37,5 +39,11 @@ class Errors extends Error {
     this.message = statusMessage;
   }
 }
+
+// Sends the error to the client as JSON: our own Errors keep their code, anything else becomes 500
+export const sendError = (res: Response, err: unknown) => {
+  if (err instanceof Errors) res.status(err.code).json(err);
+  else res.status(Errors.standard.code).json(Errors.standard);
+};
 
 export default Errors;

@@ -5,13 +5,9 @@ import { Wishlist } from "../libs/types/wishlist";
 import WishlistModel from "../schema/Wishlist.model";
 
 class WishlistService {
-  private readonly wishlistModel;
+  private readonly wishlistModel = WishlistModel;
 
-  constructor() {
-    this.wishlistModel = WishlistModel;
-  }
-
-  // 1. Sevimlilarga qo'shish / olib tashlash (Like / Unlike)
+  // Like / unlike: removes the product if it is already saved, otherwise adds it
   public async toggleWishlist(
     member: Member,
     id: string,
@@ -40,7 +36,6 @@ class WishlistService {
     }
   }
 
-  // 2. Mijozning sevimli mahsulotlari (mahsulot ma'lumoti bilan)
   public async getMyWishlist(member: Member): Promise<Wishlist[]> {
     const memberId = shapeIntoMongooseObjectId(member._id);
 
@@ -56,12 +51,11 @@ class WishlistService {
             as: "productData",
           },
         },
-        // Bazadan o'chirilgan mahsulotlar ro'yxatga tushmaydi
+        // Products deleted from the database are skipped
         { $unwind: "$productData" },
       ])
       .exec();
 
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result as unknown as Wishlist[];
   }
 }

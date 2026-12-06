@@ -1,5 +1,3 @@
-console.log("Home frontend javascript file");
-
 $(function () {
   // Kutubxona yuklanmasa sahifa buzilmaydi, faqat animatsiya bo'lmaydi
   if (typeof HoloOrb === "undefined") {

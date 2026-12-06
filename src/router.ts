@@ -79,8 +79,7 @@ router.post(
   reviewController.createReview,
 );
 
-// "/review/latest" — "/review/:productId" dan OLDIN turishi shart,
-// aks holda "latest" so'zi productId deb qabul qilinadi
+// Must stay above "/review/:productId", otherwise "latest" is read as a productId
 router.get("/review/latest", reviewController.getLatestReviews);
 
 router.get("/review/:productId", reviewController.getProductReviews);
