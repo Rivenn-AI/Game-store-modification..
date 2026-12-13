@@ -10,16 +10,21 @@ import {
   MemberUpdateInput,
 } from "../libs/types/member";
 import Errors, { HttpCode, Message, sendError } from "../libs/Errors";
-import { AUTH_TIME } from "../libs/config";
+import { AUTH_TIME, pickFields } from "../libs/config";
+import {
+  clearLoginAttempts,
+  countLoginAttempt,
+} from "../libs/utils/loginLimiter";
 
 const memberService = new MemberService();
 const authService = new AuthService();
 const memberController: T = {};
 
-// httpOnly is false so the React app can read the token
+// httpOnly: JavaScript in the browser cannot read (or steal) the token
 const tokenCookie: CookieOptions = {
   maxAge: AUTH_TIME * 3600 * 1000,
-  httpOnly: false,
+  httpOnly: true,
+  sameSite: "lax",
 };
 
 memberController.getStore = async (req: Request, res: Response) => {
@@ -34,7 +39,13 @@ memberController.getStore = async (req: Request, res: Response) => {
 
 memberController.signup = async (req: Request, res: Response) => {
   try {
-    const input: MemberInput = req.body;
+    const input: MemberInput = pickFields(req.body, [
+      "memberNick",
+      "memberPhone",
+      "memberPassword",
+      "memberAddress",
+      "memberDesc",
+    ]);
     if (req.file) input.memberImage = req.file.path.replace(/\\/g, "/");
 
     const result: Member = await memberService.signup(input);
@@ -51,7 +62,9 @@ memberController.signup = async (req: Request, res: Response) => {
 memberController.login = async (req: Request, res: Response) => {
   try {
     const input: LoginInput = req.body;
+    countLoginAttempt(req.ip, input.memberNick);
     const result = await memberService.login(input);
+    clearLoginAttempts(req.ip, input.memberNick);
     const token = await authService.createToken(result);
 
     res.cookie("accessToken", token, tokenCookie);
@@ -82,7 +95,13 @@ memberController.getMemberDetail = async (
 
 memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
   try {
-    const input: MemberUpdateInput = req.body;
+    const input: MemberUpdateInput = pickFields(req.body, [
+      "memberNick",
+      "memberPhone",
+      "memberAddress",
+      "memberDesc",
+    ]);
+    // Without a new file the old photo stays
     if (req.file) input.memberImage = req.file.path.replace(/\\/g, "/");
 
     const result = await memberService.updateMember(req.member, input);

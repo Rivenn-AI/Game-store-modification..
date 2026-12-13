@@ -4,7 +4,11 @@ import MemberService from "../models/Member.service";
 import { AdminRequest, LoginInput, MemberInput } from "../libs/types/member";
 import { MemberType } from "../libs/enums/member.enum";
 import Errors, { HttpCode, Message, sendError } from "../libs/Errors";
-import { alertAndRedirect } from "../libs/config";
+import { alertAndRedirect, pickFields } from "../libs/config";
+import {
+  clearLoginAttempts,
+  countLoginAttempt,
+} from "../libs/utils/loginLimiter";
 
 const memberService = new MemberService();
 const adminController: T = {};
@@ -27,7 +31,11 @@ adminController.processSignup = async (req: AdminRequest, res: Response) => {
       throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
     }
 
-    const newMember: MemberInput = req.body;
+    const newMember: MemberInput = pickFields(req.body, [
+      "memberNick",
+      "memberPhone",
+      "memberPassword",
+    ]);
     newMember.memberImage = req.file.path.replace(/\\/g, "/");
     newMember.memberType = MemberType.ADMIN;
 
@@ -46,7 +54,9 @@ adminController.processSignup = async (req: AdminRequest, res: Response) => {
 adminController.processLogin = async (req: AdminRequest, res: Response) => {
   try {
     const input: LoginInput = req.body;
+    countLoginAttempt(req.ip, input.memberNick);
     const result = await memberService.processLogin(input);
+    clearLoginAttempts(req.ip, input.memberNick);
 
     req.session.member = result;
     req.session.save(() => res.redirect("/admin/product/all"));
@@ -75,7 +85,9 @@ adminController.getUsers = async (req: Request, res: Response) => {
 // Changes a user's status, for example to BLOCK
 adminController.updateChosenUser = async (req: Request, res: Response) => {
   try {
-    const result = await memberService.updateChosenUser(req.body);
+    const result = await memberService.updateChosenUser(
+      pickFields(req.body, ["_id", "memberStatus"]),
+    );
     res.status(HttpCode.OK).json({ data: result });
   } catch (err) {
     console.log("Error, updateChosenUser:", err);

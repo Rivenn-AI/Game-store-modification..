@@ -1,3 +1,4 @@
+import mongoose, { ClientSession, Types } from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 import { OrderStatus } from "../libs/enums/order.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
@@ -11,6 +12,7 @@ import {
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
 import MemberService from "./Member.service";
+import ProductService from "./Product.service";
 import NotificationService from "./Notification.service";
 
 // Adds each order's items and their products to the result
@@ -37,33 +39,52 @@ class OrderService {
   private readonly orderModel = OrderModel;
   private readonly orderItemModel = OrderItemModel;
   private readonly memberService = new MemberService();
+  private readonly productService = new ProductService();
   private readonly notificationService = new NotificationService();
 
+  // The client sends only productId and itemQuantity.
+  // The price always comes from the database
   public async createOrder(
     member: Member,
     input: OrderItemInput[],
   ): Promise<Order> {
-    const memberId = shapeIntoMongooseObjectId(member._id);
-    const amount = input.reduce(
-      (sum, item) => sum + item.itemPrice * item.itemQuantity,
-      0,
-    );
+    if (!Array.isArray(input) || input.length === 0) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+    }
+
+    const orderItems: { productId: unknown; itemQuantity: number; itemPrice: number }[] = [];
+    let amount = 0;
+    for (const item of input) {
+      const quantity = Number(item.itemQuantity);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+      }
+
+      const product = await this.productService.getAvailableProduct(
+        String(item.productId),
+        quantity,
+      );
+      orderItems.push({
+        productId: product._id,
+        itemQuantity: quantity,
+        itemPrice: product.productPrice,
+      });
+      amount += product.productPrice * quantity;
+    }
+    amount = Math.round(amount * 100) / 100; // no 59.970000001
     const delivery = amount < 100 ? 5 : 0;
 
     try {
       const newOrder = await this.orderModel.create({
         orderTotal: amount + delivery,
         orderDelivery: delivery,
-        memberId: memberId,
+        memberId: shapeIntoMongooseObjectId(member._id),
       });
 
       // Save every product of the order as an OrderItem
-      const orderItems = input.map((item) => ({
-        ...item,
-        orderId: newOrder._id,
-        productId: shapeIntoMongooseObjectId(item.productId),
-      }));
-      await this.orderItemModel.create(orderItems);
+      await this.orderItemModel.create(
+        orderItems.map((item) => ({ ...item, orderId: newOrder._id })),
+      );
 
       return newOrder as unknown as Order;
     } catch (err) {
@@ -91,37 +112,80 @@ class OrderService {
     return result as unknown as Order[];
   }
 
+  // The customer can only: pay or cancel a PAUSE order, and finish a SHIPPED one
   public async updateOrder(
     member: Member,
     input: OrderUpdateInput,
   ): Promise<Order> {
-    const memberId = shapeIntoMongooseObjectId(member._id);
-    const orderId = shapeIntoMongooseObjectId(input.orderId);
-    const orderStatus = input.orderStatus;
+    const orderId = shapeIntoMongooseObjectId(String(input.orderId));
 
-    // Only the admin can set SHIPPED
-    if (orderStatus === OrderStatus.SHIPPED) {
-      throw new Errors(HttpCode.FORBIDDEN, Message.UPDATE_FAILED);
+    switch (input.orderStatus) {
+      case OrderStatus.PROCESS:
+        return await this.payOrder(member, orderId);
+      case OrderStatus.DELETE:
+        return await this.changeStatus(member, orderId, OrderStatus.PAUSE, OrderStatus.DELETE);
+      case OrderStatus.FINISH:
+        return await this.changeStatus(member, orderId, OrderStatus.SHIPPED, OrderStatus.FINISH);
+      default:
+        throw new Errors(HttpCode.FORBIDDEN, Message.UPDATE_FAILED);
     }
+  }
 
-    const filter: Record<string, unknown> = { memberId: memberId, _id: orderId };
-    // A shipped order can only be changed to FINISH (customer received it)
-    if (orderStatus !== OrderStatus.FINISH) {
-      filter.orderStatus = { $ne: OrderStatus.SHIPPED };
-    }
-
+  // Changes the status only if the order is in the "from" status now
+  private async changeStatus(
+    member: Member,
+    orderId: Types.ObjectId,
+    from: OrderStatus,
+    to: OrderStatus,
+    session?: ClientSession,
+  ): Promise<Order> {
     const result = await this.orderModel
-      .findOneAndUpdate(filter, { orderStatus: orderStatus }, { new: true })
+      .findOneAndUpdate(
+        {
+          _id: orderId,
+          memberId: shapeIntoMongooseObjectId(member._id),
+          orderStatus: from,
+        },
+        { orderStatus: to },
+        { new: true, session: session },
+      )
       .exec();
 
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-
-    // The customer gets 1 point when the order is paid
-    if (orderStatus === OrderStatus.PROCESS) {
-      await this.memberService.addUserPoint(member, 1);
-    }
-
+    if (!result) throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
     return result as unknown as Order;
+  }
+
+  // Payment changes the status, the stock and the points together.
+  // In a transaction, if one step fails MongoDB cancels all of them
+  private async payOrder(
+    member: Member,
+    orderId: Types.ObjectId,
+  ): Promise<Order> {
+    return await mongoose.connection.transaction(async (session) => {
+      const order = await this.changeStatus(
+        member,
+        orderId,
+        OrderStatus.PAUSE,
+        OrderStatus.PROCESS,
+        session,
+      );
+
+      const items = await this.orderItemModel
+        .find({ orderId: orderId })
+        .session(session)
+        .exec();
+      for (const item of items) {
+        await this.productService.takeFromStock(
+          item.productId,
+          item.itemQuantity,
+          session,
+        );
+      }
+
+      // The customer gets 1 point for every paid order
+      await this.memberService.addUserPoint(member, 1, session);
+      return order;
+    });
   }
 
   /** ADMIN **/
@@ -151,7 +215,7 @@ class OrderService {
 
   // PROCESS -> SHIPPED, then the customer gets a notification
   public async shipOrder(id: string): Promise<Order> {
-    const orderId = shapeIntoMongooseObjectId(id);
+    const orderId = shapeIntoMongooseObjectId(String(id));
 
     // Only paid (PROCESS) orders can be shipped, so a double click
     // does not create a second notification

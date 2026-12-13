@@ -1,4 +1,4 @@
-import express from "express";
+import express, { NextFunction, Request, Response } from "express";
 import routerAdmin from "./routerAdmin";
 import router from "./router";
 import path from "path";
@@ -7,7 +7,9 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import session from "express-session";
 import ConnectMongoDB from "connect-mongodb-session";
-import { MORGAN_FORMAT } from "./libs/config";
+import multer from "multer";
+import { MORGAN_FORMAT, alertAndRedirect } from "./libs/config";
+import Errors, { HttpCode, Message, sendError } from "./libs/Errors";
 
 const MongoDBStore = ConnectMongoDB(session);
 const store = new MongoDBStore({
@@ -17,24 +19,36 @@ const store = new MongoDBStore({
 
 /** 1-ENTRANCE **/
 const app = express();
+// The browser must not guess file types (an uploaded file stays an image)
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/uploads", express.static("./uploads"));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use(cors({ credentials: true, origin: true }));
+app.use(
+  cors({
+    credentials: true,
+    origin: true, // reflect the request's origin; "*" is rejected by browsers when credentials are used
+  }),
+);
 app.use(cookieParser());
 app.use(morgan(MORGAN_FORMAT));
 
 /** 2-SESSIONS **/
 app.use(
   session({
-    secret: String(process.env.SESSION_SECRET || "gamestore_secret"),
+    secret: String(process.env.SESSION_SECRET),
     cookie: {
       maxAge: 1000 * 3600 * 6, // 6 hours
+      httpOnly: true,
+      sameSite: "lax",
     },
     store: store,
-    resave: true,
-    saveUninitialized: true,
+    resave: false,
+    saveUninitialized: false, // no empty sessions in the database for guests
   }),
 );
 
@@ -51,5 +65,19 @@ app.set("view engine", "ejs");
 /** 4-ROUTERS **/
 app.use("/admin", routerAdmin); // Admin pages (EJS)
 app.use("/", router); // REST API for the React app
+
+/** 5-UPLOAD ERRORS **/
+// A wrong or too big image stops in multer, before any controller
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (!(err instanceof multer.MulterError) && !(err instanceof Errors)) {
+    return next(err);
+  }
+  if (req.path.startsWith("/admin")) {
+    const url =
+      req.path === "/admin/signup" ? "/admin/signup" : "/admin/product/all";
+    return alertAndRedirect(res, Message.WRONG_IMAGE, url);
+  }
+  sendError(res, new Errors(HttpCode.BAD_REQUEST, Message.WRONG_IMAGE));
+});
 
 export default app;

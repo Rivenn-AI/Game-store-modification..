@@ -1,4 +1,4 @@
-import { shapeIntoMongooseObjectId } from "../libs/config";
+import { escapeRegExp, shapeIntoMongooseObjectId } from "../libs/config";
 import { ProductStatus } from "../libs/enums/product.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
@@ -9,7 +9,7 @@ import {
   ProductUpdateInput,
 } from "../libs/types/product";
 import ProductModel from "../schema/Product.model";
-import { Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import ViewService from "./View.service";
 import { ViewInput } from "../libs/types/view";
 import { ViewGroup } from "../libs/enums/view.enum";
@@ -45,10 +45,52 @@ class ProductService {
   ): Promise<Product> {
     const productId = shapeIntoMongooseObjectId(id);
     const result = await this.productModel
-      .findByIdAndUpdate({ _id: productId }, input, { new: true })
+      .findByIdAndUpdate({ _id: productId }, input, {
+        new: true,
+        runValidators: true,
+      })
       .exec();
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
     return result as unknown as Product;
+  }
+
+  /** ORDERS **/
+
+  // The product, if it is on sale and has enough pieces in stock
+  public async getAvailableProduct(
+    id: string,
+    quantity: number,
+  ): Promise<Product> {
+    const result = await this.productModel
+      .findOne({
+        _id: shapeIntoMongooseObjectId(id),
+        productStatus: ProductStatus.PROCESS,
+        productLeftCount: { $gte: quantity },
+      })
+      .exec();
+    if (!result) throw new Errors(HttpCode.BAD_REQUEST, Message.OUT_OF_STOCK);
+    return result as unknown as Product;
+  }
+
+  // Checking and reducing happen in one query, so two customers
+  // cannot buy the same last piece
+  public async takeFromStock(
+    productId: Types.ObjectId,
+    quantity: number,
+    session: ClientSession,
+  ): Promise<void> {
+    const result = await this.productModel
+      .findOneAndUpdate(
+        {
+          _id: productId,
+          productStatus: ProductStatus.PROCESS,
+          productLeftCount: { $gte: quantity },
+        },
+        { $inc: { productLeftCount: -quantity } },
+        { new: true, session: session },
+      )
+      .exec();
+    if (!result) throw new Errors(HttpCode.BAD_REQUEST, Message.OUT_OF_STOCK);
   }
 
   /** CLIENT **/
@@ -64,7 +106,7 @@ class ProductService {
       match.productBrand = inquiry.productBrand;
     }
     if (inquiry.search) {
-      match.productName = { $regex: new RegExp(inquiry.search, "i") };
+      match.productName = { $regex: new RegExp(escapeRegExp(inquiry.search), "i") };
     }
 
     // Price goes from low to high, everything else from new/popular first

@@ -29,9 +29,7 @@ export interface Order {
 
 export interface OrderItemInput {
   itemQuantity: number;
-  itemPrice: number;
-  productId: Types.ObjectId;
-  orderId?: Types.ObjectId;
+  productId: string;
 }
 
 export interface OrderInquiry {

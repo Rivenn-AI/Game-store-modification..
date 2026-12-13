@@ -8,6 +8,7 @@ export enum HttpCode {
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   NOT_FOUND = 404,
+  TOO_MANY_REQUESTS = 429,
   INTERNAL_SERVER_ERROR = 500,
 }
 
@@ -21,6 +22,9 @@ export enum Message {
   NO_MEMBER_NICK = "No member found with that nickname!",
   BLOCKED_USER = "You have been blocked! Please contact GameStore support.",
   WRONG_PASSWORD = "Wrong password, please try again!",
+  TOO_MANY_LOGINS = "Too many login attempts, please try again in 15 minutes!",
+  OUT_OF_STOCK = "Some products are out of stock or no longer sold!",
+  WRONG_IMAGE = "Only jpg, png or webp images up to 5 MB are allowed!",
   NOT_AUTHENTICATED = "You are not authenticated, please log in first",
 }
 

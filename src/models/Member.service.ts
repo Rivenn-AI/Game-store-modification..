@@ -8,6 +8,7 @@ import {
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { MemberStatus, MemberType } from "../libs/enums/member.enum";
 import * as bcrypt from "bcryptjs";
+import { ClientSession } from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 
 class MemberService {
@@ -37,7 +38,7 @@ class MemberService {
   public async processLogin(input: LoginInput): Promise<Member> {
     const member = await this.memberModel
       .findOne(
-        { memberNick: input.memberNick },
+        { memberNick: String(input.memberNick), memberType: MemberType.ADMIN },
         { memberNick: 1, memberPassword: 1 },
       )
       .exec();
@@ -78,10 +79,12 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  // Active members with the most points
+  // Active members with the most points. This list is public, so phone and
+  // address are not sent
   public async getTopUsers(): Promise<Member[]> {
     const result = await this.memberModel
       .find({ memberStatus: MemberStatus.ACTIVE, memberPoints: { $gte: 1 } })
+      .select("-memberPhone -memberAddress")
       .sort({ memberPoints: -1 })
       .limit(4)
       .exec();
@@ -89,9 +92,13 @@ class MemberService {
   }
 
   public async updateChosenUser(input: MemberUpdateInput): Promise<Member> {
-    input._id = shapeIntoMongooseObjectId(input._id);
+    const memberId = shapeIntoMongooseObjectId(String(input._id));
     const result = await this.memberModel
-      .findByIdAndUpdate({ _id: input._id }, input, { new: true })
+      .findOneAndUpdate(
+        { _id: memberId, memberType: MemberType.USER },
+        { memberStatus: input.memberStatus },
+        { new: true, runValidators: true },
+      )
       .exec();
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
     return result as unknown as Member;
@@ -100,6 +107,10 @@ class MemberService {
   /** CLIENT **/
 
   public async signup(input: MemberInput): Promise<Member> {
+    if (!input.memberNick || !input.memberPhone || !input.memberPassword) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+    }
+
     const salt = await bcrypt.genSalt();
     input.memberPassword = await bcrypt.hash(input.memberPassword, salt);
 
@@ -116,7 +127,7 @@ class MemberService {
     const member = await this.memberModel
       .findOne(
         {
-          memberNick: input.memberNick,
+          memberNick: String(input.memberNick),
           memberStatus: { $ne: MemberStatus.DELETE },
         },
         { memberNick: 1, memberPassword: 1, memberStatus: 1 },
@@ -170,17 +181,26 @@ class MemberService {
     member: Member,
     input: MemberUpdateInput,
   ): Promise<Member> {
+    if (input.memberNick === "" || input.memberPhone === "") {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+    }
+
     const memberId = shapeIntoMongooseObjectId(member._id);
-    const result = await this.memberModel
-      .findOneAndUpdate({ _id: memberId }, input, { new: true })
-      .exec();
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-    return result as unknown as Member;
+    try {
+      const result = await this.memberModel
+        .findOneAndUpdate({ _id: memberId }, input, { new: true })
+        .exec();
+      return result as unknown as Member;
+    } catch (err) {
+      console.log("Error, model:updateMember:", err);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
+    }
   }
 
   public async addUserPoint(
     member: Member,
     point: number,
+    session?: ClientSession,
   ): Promise<Member | null> {
     const memberId = shapeIntoMongooseObjectId(member._id);
     const result = await this.memberModel
@@ -191,7 +211,7 @@ class MemberService {
           memberStatus: MemberStatus.ACTIVE,
         },
         { $inc: { memberPoints: point } },
-        { new: true },
+        { new: true, session: session },
       )
       .exec();
     return result as unknown as Member | null;
