@@ -25,6 +25,8 @@ export enum Message {
   TOO_MANY_LOGINS = "Too many login attempts, please try again in 15 minutes!",
   OUT_OF_STOCK = "Some products are out of stock or no longer sold!",
   WRONG_IMAGE = "Only jpg, png or webp images up to 5 MB are allowed!",
+  NO_IMAGE = "A product needs 1 to 5 images!",
+  NOT_ADMIN = "Only the admin can do this!",
   NOT_AUTHENTICATED = "You are not authenticated, please log in first",
 }
 

@@ -213,6 +213,23 @@ class OrderService {
     return result as unknown as Order[];
   }
 
+  // Number of orders and their total sum for each status
+  public async getOrderStats(): Promise<
+    { _id: OrderStatus; count: number; total: number }[]
+  > {
+    return await this.orderModel
+      .aggregate([
+        {
+          $group: {
+            _id: "$orderStatus",
+            count: { $sum: 1 },
+            total: { $sum: "$orderTotal" },
+          },
+        },
+      ])
+      .exec();
+  }
+
   // PROCESS -> SHIPPED, then the customer gets a notification
   public async shipOrder(id: string): Promise<Order> {
     const orderId = shapeIntoMongooseObjectId(String(id));

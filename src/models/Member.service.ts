@@ -63,6 +63,17 @@ class MemberService {
     return result as unknown as Member;
   }
 
+  // Used by the admin API. The role is read from the database, not from the token
+  public async checkAdmin(memberId: Member["_id"]): Promise<void> {
+    const admin = await this.memberModel
+      .findOne({
+        _id: shapeIntoMongooseObjectId(memberId),
+        memberType: MemberType.ADMIN,
+      })
+      .exec();
+    if (!admin) throw new Errors(HttpCode.FORBIDDEN, Message.NOT_ADMIN);
+  }
+
   public async getUsers(): Promise<Member[]> {
     const result = await this.memberModel
       .find({ memberType: MemberType.USER })

@@ -1,6 +1,7 @@
 import express, { NextFunction, Request, Response } from "express";
 import routerAdmin from "./routerAdmin";
 import router from "./router";
+import routerAdminApi from "./routerAdminApi";
 import path from "path";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
@@ -64,6 +65,7 @@ app.set("view engine", "ejs");
 
 /** 4-ROUTERS **/
 app.use("/admin", routerAdmin); // Admin pages (EJS)
+app.use("/api/admin", routerAdminApi); // Admin REST API for the React app
 app.use("/", router); // REST API for the React app
 
 /** 5-UPLOAD ERRORS **/

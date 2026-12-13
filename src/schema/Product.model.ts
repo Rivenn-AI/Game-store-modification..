@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import {
+  ComponentType,
   ProductBrand,
   ProductCollection,
   ProductStatus,
@@ -50,6 +51,28 @@ const productSchema = new Schema<Product>(
     productImages: {
       type: [String],
       default: [],
+    },
+
+    // The next 4 fields are only for PC parts (COMPONENT)
+    componentType: {
+      type: String,
+      enum: ComponentType,
+    },
+
+    // CPU and MOTHERBOARD must have the same socket, for example "AM5"
+    socket: {
+      type: String,
+    },
+
+    // RAM and MOTHERBOARD must have the same type, for example "DDR5"
+    ramType: {
+      type: String,
+    },
+
+    // Power the part uses, or the power a PSU gives
+    wattage: {
+      type: Number,
+      min: 0,
     },
 
     productViews: {

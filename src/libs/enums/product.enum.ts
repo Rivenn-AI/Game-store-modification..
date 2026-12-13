@@ -22,3 +22,16 @@ export enum ProductBrand {
   LENOVO_LEGION = "LENOVO_LEGION",
   OTHER = "OTHER",
 }
+
+// Parts for the "Build your own PC" page (only for the COMPONENT collection)
+export enum ComponentType {
+  CASE = "CASE",
+  MOTHERBOARD = "MOTHERBOARD",
+  CPU = "CPU",
+  COOLER = "COOLER",
+  RAM = "RAM",
+  GPU = "GPU",
+  STORAGE = "STORAGE",
+  FAN = "FAN",
+  PSU = "PSU",
+}

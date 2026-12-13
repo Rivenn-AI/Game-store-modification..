@@ -28,6 +28,27 @@ class ProductService {
     return result as unknown as Product[];
   }
 
+  public async getProductForAdmin(id: string): Promise<Product> {
+    const result = await this.productModel
+      .findById(shapeIntoMongooseObjectId(id))
+      .exec();
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    return result as unknown as Product;
+  }
+
+  // Products on sale that are almost or completely finished
+  public async getLowStock(): Promise<Product[]> {
+    const result = await this.productModel
+      .find({
+        productStatus: ProductStatus.PROCESS,
+        productLeftCount: { $lte: 5 },
+      })
+      .sort({ productLeftCount: 1 })
+      .limit(6)
+      .exec();
+    return result as unknown as Product[];
+  }
+
   public async createNewProduct(input: ProductInput): Promise<Product> {
     try {
       const result = await this.productModel.create(input);
@@ -44,14 +65,20 @@ class ProductService {
     input: ProductUpdateInput,
   ): Promise<Product> {
     const productId = shapeIntoMongooseObjectId(id);
-    const result = await this.productModel
-      .findByIdAndUpdate({ _id: productId }, input, {
-        new: true,
-        runValidators: true,
-      })
-      .exec();
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-    return result as unknown as Product;
+    try {
+      const result = await this.productModel
+        .findByIdAndUpdate({ _id: productId }, input, {
+          new: true,
+          runValidators: true,
+        })
+        .exec();
+      if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+      return result as unknown as Product;
+    } catch (err) {
+      console.log("Error, model:updateChosenProduct:", err);
+      if (err instanceof Errors) throw err;
+      throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+    }
   }
 
   /** ORDERS **/

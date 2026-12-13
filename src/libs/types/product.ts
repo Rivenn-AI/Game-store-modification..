@@ -1,5 +1,6 @@
 import type { ObjectId } from "mongoose";
 import type {
+  ComponentType,
   ProductBrand,
   ProductCollection,
   ProductStatus,
@@ -15,6 +16,10 @@ export interface Product {
   productLeftCount: number;
   productDesc?: string;
   productImages: string[];
+  componentType?: ComponentType | null;
+  socket?: string | null;
+  ramType?: string | null;
+  wattage?: number | null;
   productViews: number;
   createdAt: Date;
   updatedAt: Date;
@@ -38,6 +43,10 @@ export interface ProductInput {
   productLeftCount: number;
   productDesc?: string;
   productImages?: string[];
+  componentType?: ComponentType | null;
+  socket?: string | null;
+  ramType?: string | null;
+  wattage?: number | null;
   productViews?: number;
 }
 
@@ -51,5 +60,9 @@ export interface ProductUpdateInput {
   productLeftCount?: number;
   productDesc?: string;
   productImages?: string[];
+  componentType?: ComponentType | null;
+  socket?: string | null;
+  ramType?: string | null;
+  wattage?: number | null;
   productViews?: number;
 }
