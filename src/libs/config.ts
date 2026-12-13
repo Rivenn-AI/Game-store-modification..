@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { Response } from "express";
+import { Product } from "./types/product";
 
 export const MORGAN_FORMAT = ":method :url :response-time [:status] \n";
 export const AUTH_TIME = 24;
@@ -9,6 +10,13 @@ export const shapeIntoMongooseObjectId = (target: any) => {
     ? new mongoose.Types.ObjectId(target)
     : target;
 };
+
+// Money with 2 digits: 59.970000001 -> 59.97
+export const roundMoney = (value: number) => Math.round(value * 100) / 100;
+
+// The price after the product's own discount (%)
+export const getSalePrice = (product: Product) =>
+  roundMoney(product.productPrice * (1 - (product.productDiscount ?? 0) / 100));
 
 // Search text like "c++" or "(" must not work as a RegExp command
 export const escapeRegExp = (text: string) =>

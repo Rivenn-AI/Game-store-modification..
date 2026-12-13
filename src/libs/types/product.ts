@@ -13,6 +13,7 @@ export interface Product {
   productName: string;
   productBrand: ProductBrand;
   productPrice: number;
+  productDiscount?: number;
   productLeftCount: number;
   productDesc?: string;
   productImages: string[];
@@ -40,6 +41,7 @@ export interface ProductInput {
   productName: string;
   productBrand: ProductBrand;
   productPrice: number;
+  productDiscount?: number;
   productLeftCount: number;
   productDesc?: string;
   productImages?: string[];
@@ -57,6 +59,7 @@ export interface ProductUpdateInput {
   productName?: string;
   productBrand?: ProductBrand;
   productPrice?: number;
+  productDiscount?: number;
   productLeftCount?: number;
   productDesc?: string;
   productImages?: string[];

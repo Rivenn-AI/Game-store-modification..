@@ -25,6 +25,7 @@ const getProductInput = (body: T) => {
     "productName",
     "productBrand",
     "productPrice",
+    "productDiscount",
     "productLeftCount",
     "productDesc",
     "componentType",

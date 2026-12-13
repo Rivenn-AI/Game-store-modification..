@@ -22,10 +22,11 @@ export enum Message {
   NO_MEMBER_NICK = "No member found with that nickname!",
   BLOCKED_USER = "You have been blocked! Please contact GameStore support.",
   WRONG_PASSWORD = "Wrong password, please try again!",
-  TOO_MANY_LOGINS = "Too many login attempts, please try again in 15 minutes!",
+  TOO_MANY_LOGINS = "Too many login attempts, please wait and try again!",
   OUT_OF_STOCK = "Some products are out of stock or no longer sold!",
   WRONG_IMAGE = "Only jpg, png or webp images up to 5 MB are allowed!",
   NO_IMAGE = "A product needs 1 to 5 images!",
+  FIRST_ORDER_USED = "The first order discount is already used. Please cancel this order and create it again!",
   NOT_ADMIN = "Only the admin can do this!",
   NOT_AUTHENTICATED = "You are not authenticated, please log in first",
 }
@@ -33,6 +34,7 @@ export enum Message {
 class Errors extends Error {
   public code: HttpCode;
   public message: Message;
+  public waitSeconds?: number; // only for TOO_MANY_LOGINS
 
   static standard = {
     code: HttpCode.INTERNAL_SERVER_ERROR,

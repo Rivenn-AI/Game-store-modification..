@@ -38,6 +38,14 @@ const productSchema = new Schema<Product>(
       min: 0,
     },
 
+    // Discount in %, for example 20
+    productDiscount: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 90,
+    },
+
     productLeftCount: {
       type: Number,
       required: true,
@@ -53,7 +61,7 @@ const productSchema = new Schema<Product>(
       default: [],
     },
 
-    // The next 4 fields are only for PC parts (COMPONENT)
+    // The next 4 fields are only for the "Build your own PC" page
     componentType: {
       type: String,
       enum: ComponentType,

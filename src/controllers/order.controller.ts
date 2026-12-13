@@ -9,6 +9,20 @@ import { OrderStatus } from "../libs/enums/order.enum";
 const orderService = new OrderService();
 const orderController: T = {};
 
+// The price of the cart with all discounts. Nothing is saved
+orderController.getOrderPrice = async (req: ExtendedRequest, res: Response) => {
+  try {
+    const result = await orderService.getOrderPrice(
+      req.member ?? null,
+      req.body,
+    );
+    res.status(HttpCode.OK).json(result);
+  } catch (err) {
+    console.log("Error, getOrderPrice:", err);
+    sendError(res, err);
+  }
+};
+
 orderController.createOrder = async (req: ExtendedRequest, res: Response) => {
   try {
     const result = await orderService.createOrder(req.member, req.body);

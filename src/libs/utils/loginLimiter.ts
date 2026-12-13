@@ -26,7 +26,12 @@ export const countLoginAttempt = (ip: string | undefined, nick: string) => {
   attempts.set(key, attempt);
 
   if (attempt.count > MAX_ATTEMPTS) {
-    throw new Errors(HttpCode.TOO_MANY_REQUESTS, Message.TOO_MANY_LOGINS);
+    const error = new Errors(
+      HttpCode.TOO_MANY_REQUESTS,
+      Message.TOO_MANY_LOGINS,
+    );
+    error.waitSeconds = Math.ceil((attempt.endsAt - now) / 1000);
+    throw error;
   }
 };
 

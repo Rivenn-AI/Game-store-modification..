@@ -17,6 +17,8 @@ export interface Order {
   _id: Types.ObjectId;
   orderTotal: number;
   orderDelivery: number;
+  orderPcDiscount: number;
+  orderFirstDiscount: number;
   orderStatus: OrderStatus;
   memberId: Types.ObjectId;
   createdAt: Date;
@@ -30,6 +32,15 @@ export interface Order {
 export interface OrderItemInput {
   itemQuantity: number;
   productId: string;
+}
+
+// The whole price of a cart
+export interface OrderPrice {
+  itemsTotal: number;
+  orderPcDiscount: number;
+  orderFirstDiscount: number;
+  orderDelivery: number;
+  orderTotal: number;
 }
 
 export interface OrderInquiry {

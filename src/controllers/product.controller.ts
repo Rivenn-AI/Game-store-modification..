@@ -37,6 +37,17 @@ productController.getProducts = async (req: Request, res: Response) => {
   }
 };
 
+// Parts for the "Build your own PC" page
+productController.getParts = async (req: Request, res: Response) => {
+  try {
+    const result = await productService.getParts();
+    res.status(HttpCode.OK).json(result);
+  } catch (err) {
+    console.log("Error, getParts:", err);
+    sendError(res, err);
+  }
+};
+
 productController.getProduct = async (req: ExtendedRequest, res: Response) => {
   try {
     // memberId is set by retrieveAuth only when the user is logged in

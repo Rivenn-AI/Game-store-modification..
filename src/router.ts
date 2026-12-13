@@ -49,6 +49,9 @@ router.get("/member/top-users", memberController.getTopUsers);
 
 router.get("/product/all", productController.getProducts);
 
+// Must stay above "/product/:id", otherwise "parts" is read as an id
+router.get("/product/parts", productController.getParts);
+
 router.get(
   "/product/:id",
   memberController.retrieveAuth,
@@ -92,6 +95,12 @@ router.delete(
 /** ==============================
  *  ORDER ROUTES
  *  ============================== */
+
+router.post(
+  "/order/price",
+  memberController.retrieveAuth,
+  orderController.getOrderPrice,
+);
 
 router.post(
   "/order/create",

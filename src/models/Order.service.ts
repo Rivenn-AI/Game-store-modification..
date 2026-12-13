@@ -1,5 +1,10 @@
 import mongoose, { ClientSession, Types } from "mongoose";
-import { shapeIntoMongooseObjectId } from "../libs/config";
+import {
+  getSalePrice,
+  roundMoney,
+  shapeIntoMongooseObjectId,
+} from "../libs/config";
+import { MAIN_PARTS } from "../libs/enums/product.enum";
 import { OrderStatus } from "../libs/enums/order.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { Member } from "../libs/types/member";
@@ -7,13 +12,26 @@ import {
   Order,
   OrderInquiry,
   OrderItemInput,
+  OrderPrice,
   OrderUpdateInput,
 } from "../libs/types/order";
+import { Product } from "../libs/types/product";
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
 import MemberService from "./Member.service";
 import ProductService from "./Product.service";
 import NotificationService from "./Notification.service";
+
+const PC_DISCOUNT = 5; // %
+const FIRST_ORDER_DISCOUNT = 10; // %
+const FIRST_ORDER_MAX = 50; // $
+
+// One product of the cart with its real price
+interface OrderLine {
+  product: Product;
+  quantity: number;
+  price: number;
+}
 
 // Adds each order's items and their products to the result
 const orderItemsLookup = [
@@ -43,47 +61,117 @@ class OrderService {
   private readonly notificationService = new NotificationService();
 
   // The client sends only productId and itemQuantity.
-  // The price always comes from the database
-  public async createOrder(
-    member: Member,
-    input: OrderItemInput[],
-  ): Promise<Order> {
+  // The products and prices always come from the database
+  private async getOrderLines(input: OrderItemInput[]): Promise<OrderLine[]> {
     if (!Array.isArray(input) || input.length === 0) {
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
     }
 
-    const orderItems: { productId: unknown; itemQuantity: number; itemPrice: number }[] = [];
-    let amount = 0;
+    const lines: OrderLine[] = [];
     for (const item of input) {
       const quantity = Number(item.itemQuantity);
       if (!Number.isInteger(quantity) || quantity < 1) {
         throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
       }
-
       const product = await this.productService.getAvailableProduct(
         String(item.productId),
         quantity,
       );
-      orderItems.push({
-        productId: product._id,
-        itemQuantity: quantity,
-        itemPrice: product.productPrice,
-      });
-      amount += product.productPrice * quantity;
+      lines.push({ product, quantity, price: getSalePrice(product) });
     }
-    amount = Math.round(amount * 100) / 100; // no 59.970000001
-    const delivery = amount < 100 ? 5 : 0;
+    return lines;
+  }
+
+  // 5% off one full PC: every main part must be in the order.
+  // If there are two of the same type, the more expensive one counts
+  private getPcDiscount(lines: OrderLine[]): number {
+    const prices = MAIN_PARTS.map((type) =>
+      Math.max(
+        0,
+        ...lines
+          .filter((line) => line.product.componentType === type)
+          .map((line) => line.price),
+      ),
+    );
+    if (prices.includes(0)) return 0; // some part is missing
+
+    const pcPrice = prices.reduce((sum, price) => sum + price, 0);
+    return roundMoney((pcPrice * PC_DISCOUNT) / 100);
+  }
+
+  // A cancelled order does not count
+  private async isFirstOrder(member: Member): Promise<boolean> {
+    const order = await this.orderModel
+      .findOne({
+        memberId: shapeIntoMongooseObjectId(member._id),
+        orderStatus: { $ne: OrderStatus.DELETE },
+      })
+      .exec();
+    return !order;
+  }
+
+  private async calculatePrice(
+    member: Member | null,
+    lines: OrderLine[],
+  ): Promise<OrderPrice> {
+    const itemsTotal = roundMoney(
+      lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
+    );
+    const pcDiscount = this.getPcDiscount(lines);
+
+    let firstDiscount = 0;
+    if (member && (await this.isFirstOrder(member))) {
+      firstDiscount = Math.min(
+        roundMoney(((itemsTotal - pcDiscount) * FIRST_ORDER_DISCOUNT) / 100),
+        FIRST_ORDER_MAX,
+      );
+    }
+    const delivery = itemsTotal < 100 ? 5 : 0;
+
+    return {
+      itemsTotal: itemsTotal,
+      orderPcDiscount: pcDiscount,
+      orderFirstDiscount: firstDiscount,
+      orderDelivery: delivery,
+      orderTotal: roundMoney(
+        itemsTotal - pcDiscount - firstDiscount + delivery,
+      ),
+    };
+  }
+
+  // The price shown in the cart. A guest (null) can see it too
+  public async getOrderPrice(
+    member: Member | null,
+    input: OrderItemInput[],
+  ): Promise<OrderPrice> {
+    const lines = await this.getOrderLines(input);
+    return await this.calculatePrice(member, lines);
+  }
+
+  public async createOrder(
+    member: Member,
+    input: OrderItemInput[],
+  ): Promise<Order> {
+    const lines = await this.getOrderLines(input);
+    const price = await this.calculatePrice(member, lines);
 
     try {
       const newOrder = await this.orderModel.create({
-        orderTotal: amount + delivery,
-        orderDelivery: delivery,
+        orderTotal: price.orderTotal,
+        orderDelivery: price.orderDelivery,
+        orderPcDiscount: price.orderPcDiscount,
+        orderFirstDiscount: price.orderFirstDiscount,
         memberId: shapeIntoMongooseObjectId(member._id),
       });
 
       // Save every product of the order as an OrderItem
       await this.orderItemModel.create(
-        orderItems.map((item) => ({ ...item, orderId: newOrder._id })),
+        lines.map((line) => ({
+          productId: line.product._id,
+          itemQuantity: line.quantity,
+          itemPrice: line.price,
+          orderId: newOrder._id,
+        })),
       );
 
       return newOrder as unknown as Order;
@@ -184,6 +272,22 @@ class OrderService {
 
       // The customer gets 1 point for every paid order
       await this.memberService.addUserPoint(member, 1, session);
+
+      // Two orders created at the same moment could both get the discount
+      if (order.orderFirstDiscount > 0) {
+        const usedBefore = await this.orderModel
+          .findOne({
+            _id: { $ne: orderId },
+            memberId: shapeIntoMongooseObjectId(member._id),
+            orderFirstDiscount: { $gt: 0 },
+            orderStatus: { $nin: [OrderStatus.PAUSE, OrderStatus.DELETE] },
+          })
+          .session(session)
+          .exec();
+        if (usedBefore) {
+          throw new Errors(HttpCode.BAD_REQUEST, Message.FIRST_ORDER_USED);
+        }
+      }
       return order;
     });
   }

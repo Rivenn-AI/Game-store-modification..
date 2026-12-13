@@ -1,5 +1,9 @@
 import { escapeRegExp, shapeIntoMongooseObjectId } from "../libs/config";
-import { ProductStatus } from "../libs/enums/product.enum";
+import {
+  BUILD_ONLY_PARTS,
+  ComponentType,
+  ProductStatus,
+} from "../libs/enums/product.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import {
@@ -124,7 +128,10 @@ class ProductService {
 
   // Only products with PROCESS status are shown to customers
   public async getProducts(inquiry: ProductInquiry): Promise<Product[]> {
-    const match: T = { productStatus: ProductStatus.PROCESS };
+    const match: T = {
+      productStatus: ProductStatus.PROCESS,
+      componentType: { $nin: BUILD_ONLY_PARTS },
+    };
 
     if (inquiry.productCollection) {
       match.productCollection = inquiry.productCollection;
@@ -136,18 +143,42 @@ class ProductService {
       match.productName = { $regex: new RegExp(escapeRegExp(inquiry.search), "i") };
     }
 
-    // Price goes from low to high, everything else from new/popular first
-    const sort: T = { [inquiry.order]: inquiry.order === "productPrice" ? 1 : -1 };
+    // Price (with the discount) goes from low to high,
+    // everything else from new/popular first
+    const sort: T =
+      inquiry.order === "productPrice"
+        ? { salePrice: 1 }
+        : { [inquiry.order]: -1 };
+    const salePrice = {
+      $multiply: [
+        "$productPrice",
+        { $subtract: [100, { $ifNull: ["$productDiscount", 0] }] },
+      ],
+    };
 
     const result = await this.productModel
       .aggregate([
         { $match: match },
+        { $addFields: { salePrice: salePrice } },
         { $sort: sort },
         { $skip: (inquiry.page - 1) * inquiry.limit },
         { $limit: inquiry.limit },
+        { $project: { salePrice: 0 } },
       ])
       .exec();
 
+    return result as unknown as Product[];
+  }
+
+  // Everything the "Build your own PC" page can use, cheapest first
+  public async getParts(): Promise<Product[]> {
+    const result = await this.productModel
+      .find({
+        productStatus: ProductStatus.PROCESS,
+        componentType: { $in: Object.values(ComponentType) },
+      })
+      .sort({ productPrice: 1 })
+      .exec();
     return result as unknown as Product[];
   }
 
