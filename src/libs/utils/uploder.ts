@@ -1,3 +1,4 @@
+import fs from "fs";
 import multer from "multer";
 import { v4 } from "uuid";
 import Errors, { HttpCode, Message } from "../Errors";
@@ -9,9 +10,12 @@ const extensions: Record<string, string> = {
 };
 
 const makeUploader = (address: string) => {
+  const folder = `./uploads/${address}`;
+  fs.mkdirSync(folder, { recursive: true });
+
   const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-      cb(null, `./uploads/${address}`);
+      cb(null, folder);
     },
     filename: function (req, file, cb) {
       cb(null, v4() + extensions[file.mimetype]);

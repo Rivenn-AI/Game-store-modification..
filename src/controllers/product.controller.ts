@@ -5,27 +5,29 @@ import ProductService from "../models/Product.service";
 import { ProductInput, ProductInquiry } from "../libs/types/product";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
 import { ProductBrand, ProductCollection } from "../libs/enums/product.enum";
-import { alertAndRedirect } from "../libs/config";
+import { alertAndRedirect, getPaging } from "../libs/config";
 
 const productService = new ProductService();
 const productController: T = {};
+
+const PRODUCT_ORDERS = ["createdAt", "productPrice", "productViews"];
 
 /** CLIENT (React) API **/
 
 productController.getProducts = async (req: Request, res: Response) => {
   try {
-    const { page, limit, order, productCollection, productBrand, search } =
-      req.query;
+    const { order, productCollection, productBrand, search } = req.query;
 
     const inquiry: ProductInquiry = {
-      order: String(order),
-      page: Number(page),
-      limit: Number(limit),
+      order: PRODUCT_ORDERS.includes(String(order))
+        ? String(order)
+        : "createdAt",
+      ...getPaging(req.query),
     };
     if (productCollection) {
-      inquiry.productCollection = productCollection as ProductCollection;
+      inquiry.productCollection = String(productCollection) as ProductCollection;
     }
-    if (productBrand) inquiry.productBrand = productBrand as ProductBrand;
+    if (productBrand) inquiry.productBrand = String(productBrand) as ProductBrand;
     if (search) inquiry.search = String(search);
 
     const result = await productService.getProducts(inquiry);

@@ -10,6 +10,7 @@ export enum HttpCode {
   NOT_FOUND = 404,
   TOO_MANY_REQUESTS = 429,
   INTERNAL_SERVER_ERROR = 500,
+  SERVICE_UNAVAILABLE = 503,
 }
 
 export enum Message {
@@ -18,14 +19,19 @@ export enum Message {
   CREATE_FAILED = "Create is failed",
   UPDATE_FAILED = "Update is failed",
   TOKEN_CREATION = "Token creation error!",
-  USED_NICK_PHONE = "You are inserting already used nickname or phone number!",
+  USED_NICK_PHONE = "You are inserting already used nickname, phone number or email!",
   WRONG_NICK = "The name cannot be empty!",
   WRONG_PHONE = "The phone number needs 9 to 15 digits!",
+  WRONG_EMAIL = "Please enter a correct email address!",
+  WRONG_RESET_LINK = "This link is old or already used. Please ask for a new one!",
+  MAIL_OFF = "Password reset does not work now, please contact GameStore support!",
   SHORT_PASSWORD = "The password needs at least 8 characters!",
   NO_MEMBER_NICK = "No member found with that nickname!",
   BLOCKED_USER = "You have been blocked! Please contact GameStore support.",
   WRONG_PASSWORD = "Wrong password, please try again!",
   TOO_MANY_LOGINS = "Too many login attempts, please wait and try again!",
+  TOO_MANY_REQUESTS = "Too many requests, please wait and try again!",
+  WRONG_REQUEST = "The request is not valid!",
   OUT_OF_STOCK = "Some products are out of stock or no longer sold!",
   WRONG_IMAGE = "Only jpg, png or webp images up to 5 MB are allowed!",
   NO_IMAGE = "A product needs 1 to 5 images!",

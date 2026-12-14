@@ -18,6 +18,10 @@ const authorLookup = [
     $project: {
       "memberData.memberPassword": 0,
       "memberData.memberPhone": 0,
+      "memberData.memberEmail": 0,
+      "memberData.resetToken": 0,
+      "memberData.resetExpires": 0,
+      "memberData.passwordChangedAt": 0,
       "memberData.memberAddress": 0,
     },
   },

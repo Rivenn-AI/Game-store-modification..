@@ -7,6 +7,11 @@ import reviewController from "./controllers/review.controller";
 import orderController from "./controllers/order.controller";
 import notificationController from "./controllers/notification.controller";
 import makeUploader from "./libs/utils/uploder";
+import {
+  passwordLimiter,
+  signupLimiter,
+  updateLimiter,
+} from "./libs/utils/rateLimiter";
 
 /** ==============================
  *  MEMBER / CLIENT AUTH ROUTES
@@ -16,11 +21,24 @@ router.get("/member/store", memberController.getStore);
 
 router.post(
   "/member/signup",
+  signupLimiter,
   makeUploader("members").single("memberImage"),
   memberController.signup,
 );
 
 router.post("/member/login", memberController.login);
+
+router.post(
+  "/member/password/forgot",
+  passwordLimiter,
+  memberController.forgotPassword,
+);
+
+router.post(
+  "/member/password/reset",
+  passwordLimiter,
+  memberController.resetPassword,
+);
 
 router.post(
   "/member/logout",
@@ -37,6 +55,7 @@ router.get(
 router.post(
   "/member/update",
   memberController.verifyAuth,
+  updateLimiter,
   makeUploader("members").single("memberImage"),
   memberController.updateMember,
 );

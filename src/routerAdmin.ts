@@ -3,6 +3,7 @@ const routerAdmin = express.Router();
 import adminController from "./controllers/admin.controller";
 import productController from "./controllers/product.controller";
 import makeUploader from "./libs/utils/uploder";
+import { signupLimiter } from "./libs/utils/rateLimiter";
 import orderController from "./controllers/order.controller";
 
 /** Admin Auth & Dashboard **/
@@ -16,6 +17,7 @@ routerAdmin
   .get("/signup", adminController.getSignup)
   .post(
     "/signup",
+    signupLimiter,
     makeUploader("members").single("memberImage"),
     adminController.processSignup,
   );

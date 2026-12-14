@@ -1,5 +1,5 @@
 import { MemberStatus, MemberType } from "../enums/member.enum";
-import mongoose, { type ObjectId } from "mongoose";
+import mongoose from "mongoose";
 import { Request } from "express";
 import { Session } from "express-session";
 
@@ -9,13 +9,21 @@ export interface Member {
   memberStatus: MemberStatus;
   memberNick: string;
   memberPhone: string;
+  memberEmail?: string;
   memberPassword?: string;
   memberAddress?: string | null;
   memberDesc?: string | null;
   memberImage?: string | null;
   memberPoints: number;
+  resetToken?: string;
+  resetExpires?: Date;
+  passwordChangedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface TokenMember extends Member {
+  iat: number;
 }
 
 export interface MemberInput {
@@ -23,6 +31,7 @@ export interface MemberInput {
   memberStatus?: MemberStatus;
   memberNick: string;
   memberPhone: string;
+  memberEmail?: string;
   memberPassword: string;
   memberAddress?: string;
   memberDesc?: string;
@@ -35,11 +44,17 @@ export interface LoginInput {
   memberPassword: string;
 }
 
+export interface ResetInput {
+  token: string;
+  memberPassword: string;
+}
+
 export interface MemberUpdateInput {
-  _id: ObjectId;
+  _id: mongoose.Types.ObjectId;
   memberStatus?: MemberStatus;
   memberNick?: string;
   memberPhone?: string;
+  memberEmail?: string;
   memberPassword?: string;
   memberAddress?: string;
   memberDesc?: string;

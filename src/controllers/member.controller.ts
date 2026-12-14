@@ -10,7 +10,7 @@ import {
   MemberUpdateInput,
 } from "../libs/types/member";
 import Errors, { HttpCode, Message, sendError } from "../libs/Errors";
-import { AUTH_TIME, pickFields } from "../libs/config";
+import { AUTH_TIME, IS_PRODUCTION, pickFields } from "../libs/config";
 import {
   clearLoginAttempts,
   countLoginAttempt,
@@ -24,6 +24,7 @@ const tokenCookie: CookieOptions = {
   maxAge: AUTH_TIME * 3600 * 1000,
   httpOnly: true,
   sameSite: "lax",
+  secure: IS_PRODUCTION,
 };
 
 memberController.getStore = async (req: Request, res: Response) => {
@@ -41,6 +42,7 @@ memberController.signup = async (req: Request, res: Response) => {
     const input: MemberInput = pickFields(req.body, [
       "memberNick",
       "memberPhone",
+      "memberEmail",
       "memberPassword",
       "memberAddress",
       "memberDesc",
@@ -74,8 +76,32 @@ memberController.login = async (req: Request, res: Response) => {
   }
 };
 
+memberController.forgotPassword = async (req: Request, res: Response) => {
+  try {
+    await memberService.forgotPassword(String(req.body.memberEmail ?? ""));
+    res.status(HttpCode.OK).json({ sent: true });
+  } catch (err) {
+    console.log("Error, forgotPassword:", err);
+    sendError(res, err);
+  }
+};
+
+memberController.resetPassword = async (req: Request, res: Response) => {
+  try {
+    await memberService.resetPassword({
+      token: String(req.body.token ?? ""),
+      memberPassword: String(req.body.memberPassword ?? ""),
+    });
+    res.clearCookie("accessToken");
+    res.status(HttpCode.OK).json({ changed: true });
+  } catch (err) {
+    console.log("Error, resetPassword:", err);
+    sendError(res, err);
+  }
+};
+
 memberController.logout = (req: ExtendedRequest, res: Response) => {
-  res.cookie("accessToken", null, { maxAge: 0, httpOnly: true });
+  res.cookie("accessToken", null, { ...tokenCookie, maxAge: 0 });
   res.status(HttpCode.OK).json({ logout: true });
 };
 
@@ -97,6 +123,7 @@ memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
     const input: MemberUpdateInput = pickFields(req.body, [
       "memberNick",
       "memberPhone",
+      "memberEmail",
       "memberAddress",
       "memberDesc",
     ]);
@@ -125,7 +152,7 @@ const getAuthMember = async (req: Request): Promise<Member | null> => {
   if (!token) return null;
 
   const member = await authService.checkAuth(token);
-  if (member) await memberService.checkMemberStatus(member._id);
+  if (member) await memberService.checkMemberStatus(member);
   return member;
 };
 

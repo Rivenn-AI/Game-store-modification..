@@ -70,7 +70,7 @@ class ProductService {
     try {
       const result = await this.productModel
         .findByIdAndUpdate({ _id: productId }, input, {
-          new: true,
+          returnDocument: "after",
           runValidators: true,
         })
         .exec();
@@ -113,7 +113,7 @@ class ProductService {
           productLeftCount: { $gte: quantity },
         },
         { $inc: { productLeftCount: -quantity } },
-        { new: true, session: session },
+        { returnDocument: "after", session: session },
       )
       .exec();
     if (!result) throw new Errors(HttpCode.BAD_REQUEST, Message.OUT_OF_STOCK);
@@ -201,7 +201,7 @@ class ProductService {
           .findByIdAndUpdate(
             productId,
             { $inc: { productViews: +1 } },
-            { new: true },
+            { returnDocument: "after" },
           )
           .exec();
       }

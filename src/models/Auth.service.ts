@@ -1,6 +1,6 @@
 import { AUTH_TIME } from "../libs/config";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { Member } from "../libs/types/member";
+import { Member, TokenMember } from "../libs/types/member";
 import jwt from "jsonwebtoken";
 
 class AuthService {
@@ -35,9 +35,9 @@ class AuthService {
     });
   }
 
-  public async checkAuth(token: string): Promise<Member | null> {
+  public async checkAuth(token: string): Promise<TokenMember | null> {
     try {
-      return jwt.verify(token, this.secretToken) as Member;
+      return jwt.verify(token, this.secretToken) as TokenMember;
     } catch (err) {
       console.log("JWT verification error:", err);
       return null;

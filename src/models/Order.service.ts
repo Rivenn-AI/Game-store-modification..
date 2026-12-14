@@ -228,7 +228,7 @@ class OrderService {
           orderStatus: from,
         },
         { orderStatus: to },
-        { new: true, session: session },
+        { returnDocument: "after", session: session },
       )
       .exec();
 
@@ -361,7 +361,14 @@ class OrderService {
           },
         },
         { $unwind: { path: "$memberData", preserveNullAndEmptyArrays: true } },
-        { $project: { "memberData.memberPassword": 0 } },
+        {
+          $project: {
+            "memberData.memberPassword": 0,
+            "memberData.resetToken": 0,
+            "memberData.resetExpires": 0,
+            "memberData.passwordChangedAt": 0,
+          },
+        },
       ])
       .exec();
 
@@ -391,7 +398,7 @@ class OrderService {
       .findOneAndUpdate(
         { _id: orderId, orderStatus: OrderStatus.PROCESS },
         { orderStatus: OrderStatus.SHIPPED },
-        { new: true },
+        { returnDocument: "after" },
       )
       .exec();
 

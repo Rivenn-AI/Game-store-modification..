@@ -37,4 +37,6 @@ const orderSchema = new Schema<Order>(
   { timestamps: true },
 );
 
+orderSchema.index({ memberId: 1, orderStatus: 1, updatedAt: -1 });
+
 export default mongoose.model<Order>("Order", orderSchema);

@@ -24,4 +24,6 @@ const viewSchema = new Schema<View>(
   { timestamps: true },
 );
 
+viewSchema.index({ memberId: 1, viewRefId: 1 });
+
 export default mongoose.model<View>("View", viewSchema);

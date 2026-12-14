@@ -7,35 +7,44 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import session from "express-session";
-import ConnectMongoDB from "connect-mongodb-session";
+import MongoStore from "connect-mongo";
 import multer from "multer";
-import { MORGAN_FORMAT, alertAndRedirect } from "./libs/config";
+import {
+  CLIENT_URLS,
+  IS_PRODUCTION,
+  MORGAN_FORMAT,
+  TRUST_PROXY,
+  alertAndRedirect,
+} from "./libs/config";
 import Errors, { HttpCode, Message, sendError } from "./libs/Errors";
+import { requestLimiter } from "./libs/utils/rateLimiter";
 
-const MongoDBStore = ConnectMongoDB(session);
-const store = new MongoDBStore({
-  uri: String(process.env.MONGO_URL),
-  collection: "sessions",
+const store = MongoStore.create({
+  mongoUrl: String(process.env.MONGO_URL),
+  collectionName: "sessions",
+  stringify: false,
 });
 
 /** 1-ENTRANCE **/
 const app = express();
+app.set("trust proxy", TRUST_PROXY);
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   next();
 });
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/uploads", express.static("./uploads"));
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(morgan(MORGAN_FORMAT));
 app.use(
   cors({
     credentials: true,
-    origin: true,
+    origin: CLIENT_URLS,
   }),
 );
+app.use(requestLimiter);
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(cookieParser());
-app.use(morgan(MORGAN_FORMAT));
 
 /** 2-SESSIONS **/
 app.use(
@@ -45,6 +54,7 @@ app.use(
       maxAge: 1000 * 3600 * 6,
       httpOnly: true,
       sameSite: "lax",
+      secure: IS_PRODUCTION,
     },
     store: store,
     resave: false,
@@ -66,17 +76,32 @@ app.use("/admin", routerAdmin);
 app.use("/api/admin", routerAdminApi);
 app.use("/", router);
 
-/** 5-UPLOAD ERRORS **/
-app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
-  if (!(err instanceof multer.MulterError) && !(err instanceof Errors)) {
-    return next(err);
+/** 5-ERRORS **/
+const getError = (err: any): Errors => {
+  if (err instanceof Errors) return err;
+  if (err instanceof multer.MulterError) {
+    return new Errors(HttpCode.BAD_REQUEST, Message.WRONG_IMAGE);
   }
-  if (req.path.startsWith("/admin")) {
+  if (err?.status >= 400 && err.status < 500) {
+    return new Errors(HttpCode.BAD_REQUEST, Message.WRONG_REQUEST);
+  }
+  return new Errors(
+    HttpCode.INTERNAL_SERVER_ERROR,
+    Message.SOMETHING_WENT_WRONG,
+  );
+};
+
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  console.log("Error, app:", err);
+  if (res.headersSent) return next(err);
+
+  const error = getError(err);
+  if (req.method === "POST" && req.path.startsWith("/admin")) {
     const url =
       req.path === "/admin/signup" ? "/admin/signup" : "/admin/product/all";
-    return alertAndRedirect(res, Message.WRONG_IMAGE, url);
+    return alertAndRedirect(res, error.message, url);
   }
-  sendError(res, new Errors(HttpCode.BAD_REQUEST, Message.WRONG_IMAGE));
+  sendError(res, error);
 });
 
 export default app;

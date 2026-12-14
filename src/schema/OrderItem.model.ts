@@ -23,4 +23,6 @@ const orderItemSchema = new Schema<OrderItem>(
   { timestamps: true, collection: "orderItems" },
 );
 
+orderItemSchema.index({ orderId: 1 });
+
 export default mongoose.model<OrderItem>("OrderItem", orderItemSchema);

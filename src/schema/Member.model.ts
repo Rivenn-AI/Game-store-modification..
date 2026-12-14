@@ -28,6 +28,12 @@ const memberSchema = new Schema<Member>(
       required: true,
     },
 
+    memberEmail: {
+      type: String,
+      index: { unique: true, sparse: true },
+      select: false,
+    },
+
     memberPassword: {
       type: String,
       select: false,
@@ -49,6 +55,21 @@ const memberSchema = new Schema<Member>(
     memberPoints: {
       type: Number,
       default: 0,
+    },
+
+    resetToken: {
+      type: String,
+      select: false,
+    },
+
+    resetExpires: {
+      type: Date,
+      select: false,
+    },
+
+    passwordChangedAt: {
+      type: Date,
+      select: false,
     },
   },
   { timestamps: true },
