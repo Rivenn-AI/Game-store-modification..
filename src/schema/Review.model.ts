@@ -27,7 +27,6 @@ const reviewSchema = new Schema<Review>(
   { timestamps: true },
 );
 
-// Mahsulot sharhlarini tezroq olish uchun indeks:
 reviewSchema.index({ productId: 1, createdAt: -1 });
 
 export default mongoose.model<Review>("Review", reviewSchema);

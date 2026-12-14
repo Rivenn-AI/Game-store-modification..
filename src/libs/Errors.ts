@@ -19,6 +19,9 @@ export enum Message {
   UPDATE_FAILED = "Update is failed",
   TOKEN_CREATION = "Token creation error!",
   USED_NICK_PHONE = "You are inserting already used nickname or phone number!",
+  WRONG_NICK = "The name cannot be empty!",
+  WRONG_PHONE = "The phone number needs 9 to 15 digits!",
+  SHORT_PASSWORD = "The password needs at least 8 characters!",
   NO_MEMBER_NICK = "No member found with that nickname!",
   BLOCKED_USER = "You have been blocked! Please contact GameStore support.",
   WRONG_PASSWORD = "Wrong password, please try again!",
@@ -27,6 +30,9 @@ export enum Message {
   WRONG_IMAGE = "Only jpg, png or webp images up to 5 MB are allowed!",
   NO_IMAGE = "A product needs 1 to 5 images!",
   FIRST_ORDER_USED = "The first order discount is already used. Please cancel this order and create it again!",
+  PAYMENT_FAILED = "The payment was not completed, please try again!",
+  WRONG_AMOUNT = "The paid amount is different from the order total!",
+  USE_TOSS = "Please pay for this order with Toss!",
   NOT_ADMIN = "Only the admin can do this!",
   NOT_AUTHENTICATED = "You are not authenticated, please log in first",
 }
@@ -34,7 +40,7 @@ export enum Message {
 class Errors extends Error {
   public code: HttpCode;
   public message: Message;
-  public waitSeconds?: number; // only for TOO_MANY_LOGINS
+  public waitSeconds?: number;
 
   static standard = {
     code: HttpCode.INTERNAL_SERVER_ERROR,
@@ -48,7 +54,6 @@ class Errors extends Error {
   }
 }
 
-// Sends the error to the client as JSON: our own Errors keep their code, anything else becomes 500
 export const sendError = (res: Response, err: unknown) => {
   if (err instanceof Errors) res.status(err.code).json(err);
   else res.status(Errors.standard.code).json(Errors.standard);

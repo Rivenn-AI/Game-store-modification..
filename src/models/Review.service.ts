@@ -4,8 +4,6 @@ import { Member } from "../libs/types/member";
 import { Review, ReviewInput } from "../libs/types/review";
 import ReviewModel from "../schema/Review.model";
 
-// Adds the author to each review. Reviews are public, so the password,
-// phone and address of the author are removed.
 const authorLookup = [
   {
     $lookup: {
@@ -64,7 +62,6 @@ class ReviewService {
     return result as unknown as Review[];
   }
 
-  // The 3 newest reviews
   public async getLatestReviews(): Promise<Review[]> {
     const result = await this.reviewModel
       .aggregate([{ $sort: { createdAt: -1 } }, { $limit: 3 }, ...authorLookup])
@@ -73,7 +70,6 @@ class ReviewService {
     return result as unknown as Review[];
   }
 
-  // A member can delete only their own review
   public async deleteReview(member: Member, id: string): Promise<Review> {
     const result = await this.reviewModel
       .findOneAndDelete({

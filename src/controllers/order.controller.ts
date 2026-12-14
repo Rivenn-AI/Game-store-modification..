@@ -9,7 +9,6 @@ import { OrderStatus } from "../libs/enums/order.enum";
 const orderService = new OrderService();
 const orderController: T = {};
 
-// The price of the cart with all discounts. Nothing is saved
 orderController.getOrderPrice = async (req: ExtendedRequest, res: Response) => {
   try {
     const result = await orderService.getOrderPrice(
@@ -61,7 +60,26 @@ orderController.updateOrder = async (req: ExtendedRequest, res: Response) => {
   }
 };
 
-// Admin page with all orders
+orderController.startPayment = async (req: ExtendedRequest, res: Response) => {
+  try {
+    const result = await orderService.startPayment(req.member, req.body.orderId);
+    res.status(HttpCode.OK).json(result);
+  } catch (err) {
+    console.log("Error, startPayment:", err);
+    sendError(res, err);
+  }
+};
+
+orderController.confirmPayment = async (req: ExtendedRequest, res: Response) => {
+  try {
+    const result = await orderService.confirmPayment(req.member, req.body);
+    res.status(HttpCode.OK).json(result);
+  } catch (err) {
+    console.log("Error, confirmPayment:", err);
+    sendError(res, err);
+  }
+};
+
 orderController.getAllOrders = async (req: Request, res: Response) => {
   try {
     const result = await orderService.getAllOrders();
@@ -72,7 +90,6 @@ orderController.getAllOrders = async (req: Request, res: Response) => {
   }
 };
 
-// Admin ships an order and the customer gets a notification
 orderController.shipOrder = async (req: Request, res: Response) => {
   try {
     const result = await orderService.shipOrder(req.body.orderId);

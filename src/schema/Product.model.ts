@@ -29,6 +29,7 @@ const productSchema = new Schema<Product>(
 
     productName: {
       type: String,
+      trim: true,
       required: true,
     },
 
@@ -38,7 +39,6 @@ const productSchema = new Schema<Product>(
       min: 0,
     },
 
-    // Discount in %, for example 20
     productDiscount: {
       type: Number,
       default: 0,
@@ -61,23 +61,19 @@ const productSchema = new Schema<Product>(
       default: [],
     },
 
-    // The next 4 fields are only for the "Build your own PC" page
     componentType: {
       type: String,
       enum: ComponentType,
     },
 
-    // CPU and MOTHERBOARD must have the same socket, for example "AM5"
     socket: {
       type: String,
     },
 
-    // RAM and MOTHERBOARD must have the same type, for example "DDR5"
     ramType: {
       type: String,
     },
 
-    // Power the part uses, or the power a PSU gives
     wattage: {
       type: Number,
       min: 0,
@@ -91,7 +87,6 @@ const productSchema = new Schema<Product>(
   { timestamps: true },
 );
 
-// Qidiruv va saralashni tezlashtirish uchun indekslar:
 productSchema.index(
   { productName: 1, productPrice: 1, productBrand: 1 },
   { unique: true },

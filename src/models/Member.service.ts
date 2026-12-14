@@ -9,19 +9,35 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { MemberStatus, MemberType } from "../libs/enums/member.enum";
 import * as bcrypt from "bcryptjs";
 import { ClientSession } from "mongoose";
-import { shapeIntoMongooseObjectId } from "../libs/config";
+import {
+  MIN_PASSWORD_LENGTH,
+  PHONE_FORMAT,
+  shapeIntoMongooseObjectId,
+} from "../libs/config";
 
 class MemberService {
   private readonly memberModel = MemberModel;
 
   /** ADMIN **/
 
-  // Only one admin account can exist
   public async processSignup(input: MemberInput): Promise<Member> {
     const exist = await this.memberModel
       .findOne({ memberType: MemberType.ADMIN })
       .exec();
     if (exist) throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+
+    input.memberNick = String(input.memberNick ?? "").trim();
+    input.memberPhone = String(input.memberPhone ?? "").trim();
+    input.memberPassword = String(input.memberPassword ?? "");
+    if (!input.memberNick) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_NICK);
+    }
+    if (!PHONE_FORMAT.test(input.memberPhone)) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_PHONE);
+    }
+    if (input.memberPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SHORT_PASSWORD);
+    }
 
     const salt = await bcrypt.genSalt();
     input.memberPassword = await bcrypt.hash(input.memberPassword, salt);
@@ -63,7 +79,6 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  // Used by the admin API. The role is read from the database, not from the token
   public async checkAdmin(memberId: Member["_id"]): Promise<void> {
     const admin = await this.memberModel
       .findOne({
@@ -81,7 +96,6 @@ class MemberService {
     return result as unknown as Member[];
   }
 
-  // The store is the admin account
   public async getStore(): Promise<Member> {
     const result = await this.memberModel
       .findOne({ memberType: MemberType.ADMIN })
@@ -90,8 +104,6 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  // Active members with the most points. This list is public, so phone and
-  // address are not sent
   public async getTopUsers(): Promise<Member[]> {
     const result = await this.memberModel
       .find({ memberStatus: MemberStatus.ACTIVE, memberPoints: { $gte: 1 } })
@@ -164,7 +176,6 @@ class MemberService {
     return result as unknown as Member;
   }
 
-  // Used by the auth middleware: BLOCK -> 403, DELETE or missing -> 401
   public async checkMemberStatus(memberId: Member["_id"]): Promise<void> {
     const member = await this.memberModel
       .findById(shapeIntoMongooseObjectId(memberId), { memberStatus: 1 })

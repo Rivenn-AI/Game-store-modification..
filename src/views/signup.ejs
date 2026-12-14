@@ -14,15 +14,21 @@
     <div class="field-grid">
       <label class="field">
         Store name
-        <input type="text" name="memberNick" autocomplete="username" required />
+        <input
+          type="text" name="memberNick" autocomplete="username" required
+          pattern=".*\S.*" title="The name cannot be only spaces"
+        />
       </label>
       <label class="field">
         Phone
-        <input type="tel" name="memberPhone" autocomplete="tel" required />
+        <input
+          type="tel" name="memberPhone" autocomplete="tel" required
+          pattern="\+?([ \-]?[0-9]){9,15}" title="9 to 15 digits, for example 010-1234-5678"
+        />
       </label>
       <label class="field">
-        Password
-        <input type="password" name="memberPassword" class="member-password" autocomplete="new-password" required />
+        Password (at least 8 characters)
+        <input type="password" name="memberPassword" class="member-password" autocomplete="new-password" minlength="8" required />
       </label>
       <label class="field">
         Repeat password
@@ -33,7 +39,7 @@
     <div class="photo-field">
       <img class="photo-preview" alt="Store photo preview" hidden />
       <label class="field">
-        Store photo (jpg, png or webp)
+        Store photo (jpg, png or webp, up to 5 MB)
         <input type="file" name="memberImage" class="member-image" accept="image/jpeg,image/png,image/webp" required />
       </label>
     </div>

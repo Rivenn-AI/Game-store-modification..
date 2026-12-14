@@ -1,5 +1,4 @@
 $(function () {
-  // Formani ochish va yopish
   $("#open-form").on("click", () => $("#product-form").slideToggle(250));
   $("#close-form").on("click", () => {
     $("#product-form")[0].reset();
@@ -8,12 +7,6 @@ $(function () {
     $("#product-form").slideUp(150);
   });
 
-  /**
-   * Rasmlar (backend ko'pi bilan 5 ta qabul qiladi).
-   * Brauzer har safar fayl tanlaganda oldingi tanlovni o'chirib yuboradi,
-   * shuning uchun tanlangan rasmlarni o'zimiz yig'ib boramiz va
-   * DataTransfer orqali input'ga qayta yozamiz — forma hammasini yuboradi.
-   */
   const MAX_IMAGES = 5;
   const imageInput = document.getElementById("product-images");
   let selectedImages = [];
@@ -48,15 +41,14 @@ $(function () {
   }
 
   $("#product-images").on("change", function () {
-    // bir xil rasm ikki marta qo'shilmasin (nomi, hajmi va sanasi bo'yicha)
     const key = (file) => `${file.name}-${file.size}-${file.lastModified}`;
     const taken = selectedImages.map(key);
     const files = [...this.files].filter((file) => !taken.includes(key(file)));
 
-    if (files.some((file) => !IMAGE_TYPES.includes(file.type))) {
-      showToast("Choose only jpg, png or webp images", true);
+    if (files.some((file) => !isValidImage(file))) {
+      showToast("Choose only jpg, png or webp images up to 5 MB", true);
     }
-    const valid = files.filter((file) => IMAGE_TYPES.includes(file.type));
+    const valid = files.filter(isValidImage);
     const room = MAX_IMAGES - selectedImages.length;
     if (valid.length > room) {
       showToast(`Up to ${MAX_IMAGES} images, extra ones were skipped`, true);
@@ -67,7 +59,6 @@ $(function () {
     renderImages();
   });
 
-  // POST /admin/product/:id (narx, qoldiq yoki status)
   $(".product-edit").on("change", function () {
     const { id, field } = this.dataset;
 
@@ -84,7 +75,6 @@ $(function () {
     saveField(this, `/admin/product/${id}`, { [field]: value });
   });
 
-  // Qidiruv va filter
   function filterRows() {
     const text = $("#search").val().trim().toLowerCase();
     const collection = $("#filter-collection").val();

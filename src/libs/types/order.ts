@@ -20,10 +20,10 @@ export interface Order {
   orderPcDiscount: number;
   orderFirstDiscount: number;
   orderStatus: OrderStatus;
+  paymentKey?: string;
   memberId: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
-  /** Aggregate orqali biriktiriladigan maydonlar **/
   orderItems?: OrderItem[];
   productData?: Product[];
   memberData?: Member;
@@ -34,7 +34,6 @@ export interface OrderItemInput {
   productId: string;
 }
 
-// The whole price of a cart
 export interface OrderPrice {
   itemsTotal: number;
   orderPcDiscount: number;
@@ -52,4 +51,17 @@ export interface OrderInquiry {
 export interface OrderUpdateInput {
   orderId: string;
   orderStatus: OrderStatus;
+}
+
+export interface PaymentInfo {
+  clientKey: string | null;
+  orderName: string;
+  orderTotal: number;
+  amount: number;
+}
+
+export interface PaymentInput {
+  paymentKey: string;
+  tossOrderId: string;
+  amount: number;
 }

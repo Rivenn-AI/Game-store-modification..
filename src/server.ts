@@ -2,11 +2,12 @@ import dotenv from "dotenv";
 dotenv.config();
 import mongoose from "mongoose";
 import app from "./app";
+import { checkTossKeys } from "./libs/utils/toss";
 
-// Without these the server is not safe, so it does not start
 ["MONGO_URL", "SECRET_TOKEN", "SESSION_SECRET"].forEach((name) => {
   if (!process.env[name]) throw new Error(`${name} is missing in .env`);
 });
+checkTossKeys();
 
 const MONGO_URL = process.env.MONGO_URL as string;
 

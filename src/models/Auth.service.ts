@@ -6,7 +6,6 @@ import jwt from "jsonwebtoken";
 class AuthService {
   private readonly secretToken = process.env.SECRET_TOKEN as string;
 
-  // Creates a JWT that is valid for AUTH_TIME hours
   public async createToken(payload: Member): Promise<string> {
     return new Promise((resolve, reject) => {
       const duration = `${AUTH_TIME}h`;
@@ -36,7 +35,6 @@ class AuthService {
     });
   }
 
-  // Returns the member saved in the token, or null if the token is invalid
   public async checkAuth(token: string): Promise<Member | null> {
     try {
       return jwt.verify(token, this.secretToken) as Member;

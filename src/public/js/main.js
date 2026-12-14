@@ -1,14 +1,17 @@
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 let toastTimer;
 
-// Ekranning pastki burchagida xabar ko'rsatish
+function isValidImage(file) {
+  return IMAGE_TYPES.includes(file.type) && file.size <= MAX_IMAGE_SIZE;
+}
+
 function showToast(text, isError = false) {
   clearTimeout(toastTimer);
   $("#toast").text(text).toggleClass("is-error", isError).addClass("is-open");
   toastTimer = setTimeout(() => $("#toast").removeClass("is-open"), 3000);
 }
 
-// Qiymatni backend'ga saqlash. Xato bo'lsa eski qiymat qaytadi
 async function saveField(element, url, body) {
   const $el = $(element);
   $el.prop("disabled", true);
@@ -16,7 +19,6 @@ async function saveField(element, url, body) {
   try {
     const response = await axios.post(url, body);
 
-    // Session tugagan bo'lsa verifyAdmin JSON emas, HTML qaytaradi
     if (!response.data.data) {
       alert("Your session has ended. Please log in again.");
       window.location.replace("/admin/login");

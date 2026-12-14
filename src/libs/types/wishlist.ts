@@ -7,6 +7,5 @@ export interface Wishlist {
   productId: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
-  /** Aggregate orqali biriktiriladigan maydon **/
   productData?: Product;
 }

@@ -20,7 +20,6 @@ const store = new MongoDBStore({
 
 /** 1-ENTRANCE **/
 const app = express();
-// The browser must not guess file types (an uploaded file stays an image)
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   next();
@@ -32,7 +31,7 @@ app.use(express.json());
 app.use(
   cors({
     credentials: true,
-    origin: true, // reflect the request's origin; "*" is rejected by browsers when credentials are used
+    origin: true,
   }),
 );
 app.use(cookieParser());
@@ -43,17 +42,16 @@ app.use(
   session({
     secret: String(process.env.SESSION_SECRET),
     cookie: {
-      maxAge: 1000 * 3600 * 6, // 6 hours
+      maxAge: 1000 * 3600 * 6,
       httpOnly: true,
       sameSite: "lax",
     },
     store: store,
     resave: false,
-    saveUninitialized: false, // no empty sessions in the database for guests
+    saveUninitialized: false,
   }),
 );
 
-// Makes the logged in admin available in every EJS view
 app.use((req, res, next) => {
   res.locals.member = (req.session as any).member;
   next();
@@ -64,12 +62,11 @@ app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
 
 /** 4-ROUTERS **/
-app.use("/admin", routerAdmin); // Admin pages (EJS)
-app.use("/api/admin", routerAdminApi); // Admin REST API for the React app
-app.use("/", router); // REST API for the React app
+app.use("/admin", routerAdmin);
+app.use("/api/admin", routerAdminApi);
+app.use("/", router);
 
 /** 5-UPLOAD ERRORS **/
-// A wrong or too big image stops in multer, before any controller
 app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
   if (!(err instanceof multer.MulterError) && !(err instanceof Errors)) {
     return next(err);

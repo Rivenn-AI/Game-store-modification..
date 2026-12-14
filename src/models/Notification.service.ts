@@ -7,7 +7,6 @@ import NotificationModel from "../schema/Notification.model";
 class NotificationService {
   private readonly notificationModel = NotificationModel;
 
-  // Called when the admin ships an order
   public async notifyShipped(order: Order): Promise<void> {
     await this.notificationModel.create({
       memberId: order.memberId,
@@ -16,7 +15,6 @@ class NotificationService {
     });
   }
 
-  // Newest first
   public async getMyNotifications(member: Member): Promise<Notification[]> {
     const memberId = shapeIntoMongooseObjectId(member._id);
     const result = await this.notificationModel

@@ -7,7 +7,6 @@ import WishlistModel from "../schema/Wishlist.model";
 class WishlistService {
   private readonly wishlistModel = WishlistModel;
 
-  // Like / unlike: removes the product if it is already saved, otherwise adds it
   public async toggleWishlist(
     member: Member,
     id: string,
@@ -51,7 +50,6 @@ class WishlistService {
             as: "productData",
           },
         },
-        // Products deleted from the database are skipped
         { $unwind: "$productData" },
       ])
       .exec();

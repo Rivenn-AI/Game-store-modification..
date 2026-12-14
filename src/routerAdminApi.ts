@@ -4,7 +4,6 @@ import memberController from "./controllers/member.controller";
 import adminApiController from "./controllers/adminApi.controller";
 import makeUploader from "./libs/utils/uploder";
 
-// Every route below is only for a logged in ADMIN
 routerAdminApi.use(memberController.verifyAuth, adminApiController.verifyAdmin);
 
 routerAdminApi.get("/dashboard", adminApiController.getDashboard);

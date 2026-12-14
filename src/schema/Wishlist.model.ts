@@ -17,7 +17,6 @@ const wishlistSchema = new Schema<Wishlist>(
   { timestamps: true },
 );
 
-// Bitta mijoz bitta mahsulotni ikki marta saqlamasligi uchun:
 wishlistSchema.index({ memberId: 1, productId: 1 }, { unique: true });
 
 export default mongoose.model<Wishlist>("Wishlist", wishlistSchema);

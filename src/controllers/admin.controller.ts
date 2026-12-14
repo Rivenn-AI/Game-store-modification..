@@ -82,7 +82,6 @@ adminController.getUsers = async (req: Request, res: Response) => {
   }
 };
 
-// Changes a user's status, for example to BLOCK
 adminController.updateChosenUser = async (req: Request, res: Response) => {
   try {
     const result = await memberService.updateChosenUser(
@@ -102,7 +101,6 @@ adminController.checkAuthSession = (req: AdminRequest, res: Response) => {
   res.send(`<script> alert("${text}"); </script>`);
 };
 
-// Only a logged in ADMIN can pass
 adminController.verifyAdmin = (
   req: AdminRequest,
   res: Response,

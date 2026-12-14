@@ -5,7 +5,6 @@ import ViewModel from "../schema/View.model";
 class ViewService {
   private readonly viewModel = ViewModel;
 
-  // Has this member opened the product before?
   public async checkViewExistence(input: ViewInput): Promise<View | null> {
     const view = await this.viewModel
       .findOne({

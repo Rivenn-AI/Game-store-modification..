@@ -20,7 +20,6 @@ const memberService = new MemberService();
 const authService = new AuthService();
 const memberController: T = {};
 
-// httpOnly: JavaScript in the browser cannot read (or steal) the token
 const tokenCookie: CookieOptions = {
   maxAge: AUTH_TIME * 3600 * 1000,
   httpOnly: true,
@@ -101,7 +100,6 @@ memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
       "memberAddress",
       "memberDesc",
     ]);
-    // Without a new file the old photo stays
     if (req.file) input.memberImage = req.file.path.replace(/\\/g, "/");
 
     const result = await memberService.updateMember(req.member, input);
@@ -122,8 +120,6 @@ memberController.getTopUsers = async (req: Request, res: Response) => {
   }
 };
 
-// Reads the member from the token cookie. The token can be older than a block,
-// so the member's current status is always checked in the database too.
 const getAuthMember = async (req: Request): Promise<Member | null> => {
   const token = req.cookies["accessToken"];
   if (!token) return null;
@@ -133,7 +129,6 @@ const getAuthMember = async (req: Request): Promise<Member | null> => {
   return member;
 };
 
-// Only logged in (and not blocked) members can pass
 memberController.verifyAuth = async (
   req: ExtendedRequest,
   res: Response,
@@ -148,13 +143,11 @@ memberController.verifyAuth = async (
     next();
   } catch (err) {
     console.log("Error, verifyAuth:", err);
-    // Remove a bad or blocked token from the browser
     if (err instanceof Errors) res.clearCookie("accessToken");
     sendError(res, err);
   }
 };
 
-// Guests can pass too; a blocked member is treated as a guest
 memberController.retrieveAuth = async (
   req: ExtendedRequest,
   res: Response,

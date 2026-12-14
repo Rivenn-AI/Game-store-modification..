@@ -23,7 +23,6 @@ export enum ProductBrand {
   OTHER = "OTHER",
 }
 
-// Parts for the "Build your own PC" page
 export enum ComponentType {
   CASE = "CASE",
   MOTHERBOARD = "MOTHERBOARD",
@@ -39,7 +38,6 @@ export enum ComponentType {
   MOUSE = "MOUSE",
 }
 
-// The PC cannot work without these. All of them in one order give a discount
 export const MAIN_PARTS: ComponentType[] = [
   ComponentType.CASE,
   ComponentType.MOTHERBOARD,
@@ -51,7 +49,6 @@ export const MAIN_PARTS: ComponentType[] = [
   ComponentType.PSU,
 ];
 
-// Sold only on the "Build your own PC" page, not shown in the shop
 export const BUILD_ONLY_PARTS: ComponentType[] = [
   ...MAIN_PARTS,
   ComponentType.FAN,

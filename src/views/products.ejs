@@ -27,7 +27,10 @@
       <div class="field-grid">
         <label class="field">
           Name
-          <input type="text" name="productName" required />
+          <input
+            type="text" name="productName" required
+            pattern=".*\S.*" title="The name cannot be only spaces"
+          />
         </label>
         <label class="field">
           Status
@@ -69,7 +72,7 @@
 
       <label class="field">
         <span>
-          Images (1 to 5, jpg, png or webp). The first one is the main image.
+          Images (1 to 5, jpg, png or webp, up to 5 MB each). The first one is the main image.
           <b id="image-count">0 / 5</b>
         </span>
         <input

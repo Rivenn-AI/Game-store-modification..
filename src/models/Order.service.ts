@@ -14,26 +14,27 @@ import {
   OrderItemInput,
   OrderPrice,
   OrderUpdateInput,
+  PaymentInfo,
+  PaymentInput,
 } from "../libs/types/order";
 import { Product } from "../libs/types/product";
+import { confirmTossPayment, isTossOn, toWon } from "../libs/utils/toss";
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
 import MemberService from "./Member.service";
 import ProductService from "./Product.service";
 import NotificationService from "./Notification.service";
 
-const PC_DISCOUNT = 5; // %
-const FIRST_ORDER_DISCOUNT = 10; // %
-const FIRST_ORDER_MAX = 50; // $
+const PC_DISCOUNT = 5;
+const FIRST_ORDER_DISCOUNT = 10;
+const FIRST_ORDER_MAX = 50;
 
-// One product of the cart with its real price
 interface OrderLine {
   product: Product;
   quantity: number;
   price: number;
 }
 
-// Adds each order's items and their products to the result
 const orderItemsLookup = [
   {
     $lookup: {
@@ -60,8 +61,6 @@ class OrderService {
   private readonly productService = new ProductService();
   private readonly notificationService = new NotificationService();
 
-  // The client sends only productId and itemQuantity.
-  // The products and prices always come from the database
   private async getOrderLines(input: OrderItemInput[]): Promise<OrderLine[]> {
     if (!Array.isArray(input) || input.length === 0) {
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
@@ -82,8 +81,6 @@ class OrderService {
     return lines;
   }
 
-  // 5% off one full PC: every main part must be in the order.
-  // If there are two of the same type, the more expensive one counts
   private getPcDiscount(lines: OrderLine[]): number {
     const prices = MAIN_PARTS.map((type) =>
       Math.max(
@@ -93,13 +90,12 @@ class OrderService {
           .map((line) => line.price),
       ),
     );
-    if (prices.includes(0)) return 0; // some part is missing
+    if (prices.includes(0)) return 0;
 
     const pcPrice = prices.reduce((sum, price) => sum + price, 0);
     return roundMoney((pcPrice * PC_DISCOUNT) / 100);
   }
 
-  // A cancelled order does not count
   private async isFirstOrder(member: Member): Promise<boolean> {
     const order = await this.orderModel
       .findOne({
@@ -139,7 +135,6 @@ class OrderService {
     };
   }
 
-  // The price shown in the cart. A guest (null) can see it too
   public async getOrderPrice(
     member: Member | null,
     input: OrderItemInput[],
@@ -164,7 +159,6 @@ class OrderService {
         memberId: shapeIntoMongooseObjectId(member._id),
       });
 
-      // Save every product of the order as an OrderItem
       await this.orderItemModel.create(
         lines.map((line) => ({
           productId: line.product._id,
@@ -200,7 +194,6 @@ class OrderService {
     return result as unknown as Order[];
   }
 
-  // The customer can only: pay or cancel a PAUSE order, and finish a SHIPPED one
   public async updateOrder(
     member: Member,
     input: OrderUpdateInput,
@@ -209,6 +202,7 @@ class OrderService {
 
     switch (input.orderStatus) {
       case OrderStatus.PROCESS:
+        if (isTossOn()) throw new Errors(HttpCode.BAD_REQUEST, Message.USE_TOSS);
         return await this.payOrder(member, orderId);
       case OrderStatus.DELETE:
         return await this.changeStatus(member, orderId, OrderStatus.PAUSE, OrderStatus.DELETE);
@@ -219,7 +213,6 @@ class OrderService {
     }
   }
 
-  // Changes the status only if the order is in the "from" status now
   private async changeStatus(
     member: Member,
     orderId: Types.ObjectId,
@@ -243,11 +236,58 @@ class OrderService {
     return result as unknown as Order;
   }
 
-  // Payment changes the status, the stock and the points together.
-  // In a transaction, if one step fails MongoDB cancels all of them
+  public async startPayment(
+    member: Member,
+    orderId: string,
+  ): Promise<PaymentInfo> {
+    const order = await this.orderModel
+      .findOne({
+        _id: shapeIntoMongooseObjectId(String(orderId)),
+        memberId: shapeIntoMongooseObjectId(member._id),
+        orderStatus: OrderStatus.PAUSE,
+      })
+      .exec();
+    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+    const id = String(order._id);
+    return {
+      clientKey: isTossOn() ? String(process.env.TOSS_CLIENT_KEY) : null,
+      orderName: `GameStore order #${id.slice(-6).toUpperCase()}`,
+      orderTotal: order.orderTotal,
+      amount: toWon(order.orderTotal),
+    };
+  }
+
+  public async confirmPayment(
+    member: Member,
+    input: PaymentInput,
+  ): Promise<Order> {
+    if (!isTossOn()) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.PAYMENT_FAILED);
+    }
+    const payment: PaymentInput = {
+      paymentKey: String(input.paymentKey),
+      tossOrderId: String(input.tossOrderId),
+      amount: Number(input.amount),
+    };
+    const orderId = shapeIntoMongooseObjectId(payment.tossOrderId.split("-")[0]);
+
+    const paidOrder = await this.orderModel
+      .findOne({
+        _id: orderId,
+        memberId: shapeIntoMongooseObjectId(member._id),
+        paymentKey: payment.paymentKey,
+      })
+      .exec();
+    if (paidOrder) return paidOrder as unknown as Order;
+
+    return await this.payOrder(member, orderId, payment);
+  }
+
   private async payOrder(
     member: Member,
     orderId: Types.ObjectId,
+    payment?: PaymentInput,
   ): Promise<Order> {
     return await mongoose.connection.transaction(async (session) => {
       const order = await this.changeStatus(
@@ -270,10 +310,8 @@ class OrderService {
         );
       }
 
-      // The customer gets 1 point for every paid order
       await this.memberService.addUserPoint(member, 1, session);
 
-      // Two orders created at the same moment could both get the discount
       if (order.orderFirstDiscount > 0) {
         const usedBefore = await this.orderModel
           .findOne({
@@ -288,13 +326,27 @@ class OrderService {
           throw new Errors(HttpCode.BAD_REQUEST, Message.FIRST_ORDER_USED);
         }
       }
+
+      if (payment) {
+        if (payment.amount !== toWon(order.orderTotal)) {
+          throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_AMOUNT);
+        }
+        await this.orderModel
+          .updateOne({ _id: orderId }, { paymentKey: payment.paymentKey })
+          .session(session)
+          .exec();
+        await confirmTossPayment(
+          payment.paymentKey,
+          payment.tossOrderId,
+          payment.amount,
+        );
+      }
       return order;
     });
   }
 
   /** ADMIN **/
 
-  // All orders with their products and customer
   public async getAllOrders(): Promise<Order[]> {
     const result = await this.orderModel
       .aggregate([
@@ -309,7 +361,6 @@ class OrderService {
           },
         },
         { $unwind: { path: "$memberData", preserveNullAndEmptyArrays: true } },
-        // $lookup ignores "select: false", so the password is removed here
         { $project: { "memberData.memberPassword": 0 } },
       ])
       .exec();
@@ -317,7 +368,6 @@ class OrderService {
     return result as unknown as Order[];
   }
 
-  // Number of orders and their total sum for each status
   public async getOrderStats(): Promise<
     { _id: OrderStatus; count: number; total: number }[]
   > {
@@ -334,12 +384,9 @@ class OrderService {
       .exec();
   }
 
-  // PROCESS -> SHIPPED, then the customer gets a notification
   public async shipOrder(id: string): Promise<Order> {
     const orderId = shapeIntoMongooseObjectId(String(id));
 
-    // Only paid (PROCESS) orders can be shipped, so a double click
-    // does not create a second notification
     const result = await this.orderModel
       .findOneAndUpdate(
         { _id: orderId, orderStatus: OrderStatus.PROCESS },

@@ -8,8 +8,6 @@ import MemberService from "../models/Member.service";
 import OrderService from "../models/Order.service";
 import ProductService from "../models/Product.service";
 
-// JSON API for the admin section of the React app.
-// The EJS admin pages use admin.controller.ts
 const memberService = new MemberService();
 const orderService = new OrderService();
 const productService = new ProductService();
@@ -17,7 +15,6 @@ const adminApiController: T = {};
 
 const MAX_IMAGES = 5;
 
-// Takes the allowed product fields from the form. An empty PC part field is saved as null
 const getProductInput = (body: T) => {
   const input = pickFields(body, [
     "productStatus",
@@ -42,7 +39,6 @@ const getProductInput = (body: T) => {
 const getImagePaths = (req: ExtendedRequest): string[] =>
   (req.files ?? []).map((file) => file.path.replace(/\\/g, "/"));
 
-// Works after verifyAuth
 adminApiController.verifyAdmin = async (
   req: ExtendedRequest,
   res: Response,
@@ -71,7 +67,6 @@ adminApiController.getDashboard = async (req: Request, res: Response) => {
     const finished = find(OrderStatus.FINISH);
 
     res.status(HttpCode.OK).json({
-      // Only paid orders are sales
       salesTotal: toShip.total + shipped.total + finished.total,
       salesCount: toShip.count + shipped.count + finished.count,
       toShipCount: toShip.count,
@@ -116,8 +111,6 @@ adminApiController.createProduct = async (
   }
 };
 
-// Only the sent fields change. "keptImages" is a JSON list of the old images
-// that stay; the new files are added after them
 adminApiController.updateProduct = async (
   req: ExtendedRequest,
   res: Response,

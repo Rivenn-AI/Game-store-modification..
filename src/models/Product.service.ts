@@ -40,7 +40,6 @@ class ProductService {
     return result as unknown as Product;
   }
 
-  // Products on sale that are almost or completely finished
   public async getLowStock(): Promise<Product[]> {
     const result = await this.productModel
       .find({
@@ -63,7 +62,6 @@ class ProductService {
     }
   }
 
-  // Change price, stock count or status of a product
   public async updateChosenProduct(
     id: string,
     input: ProductUpdateInput,
@@ -87,7 +85,6 @@ class ProductService {
 
   /** ORDERS **/
 
-  // The product, if it is on sale and has enough pieces in stock
   public async getAvailableProduct(
     id: string,
     quantity: number,
@@ -103,8 +100,6 @@ class ProductService {
     return result as unknown as Product;
   }
 
-  // Checking and reducing happen in one query, so two customers
-  // cannot buy the same last piece
   public async takeFromStock(
     productId: Types.ObjectId,
     quantity: number,
@@ -126,7 +121,6 @@ class ProductService {
 
   /** CLIENT **/
 
-  // Only products with PROCESS status are shown to customers
   public async getProducts(inquiry: ProductInquiry): Promise<Product[]> {
     const match: T = {
       productStatus: ProductStatus.PROCESS,
@@ -143,8 +137,6 @@ class ProductService {
       match.productName = { $regex: new RegExp(escapeRegExp(inquiry.search), "i") };
     }
 
-    // Price (with the discount) goes from low to high,
-    // everything else from new/popular first
     const sort: T =
       inquiry.order === "productPrice"
         ? { salePrice: 1 }
@@ -170,7 +162,6 @@ class ProductService {
     return result as unknown as Product[];
   }
 
-  // Everything the "Build your own PC" page can use, cheapest first
   public async getParts(): Promise<Product[]> {
     const result = await this.productModel
       .find({
@@ -182,7 +173,6 @@ class ProductService {
     return result as unknown as Product[];
   }
 
-  // A logged in member's first visit adds 1 to productViews
   public async getProduct(
     memberId: Types.ObjectId | null,
     id: string,

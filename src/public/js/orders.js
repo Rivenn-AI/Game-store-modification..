@@ -1,5 +1,4 @@
 $(function () {
-  // POST /admin/order/ship
   $(".ship-btn").on("click", async function () {
     const $btn = $(this);
     $btn.prop("disabled", true);
@@ -9,7 +8,6 @@ $(function () {
         orderId: this.dataset.id,
       });
 
-      // Session tugagan bo'lsa verifyAdmin JSON emas, HTML qaytaradi
       if (!response.data.data) {
         alert("Your session has ended. Please log in again.");
         window.location.replace("/admin/login");

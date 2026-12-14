@@ -1,5 +1,4 @@
 $(function () {
-  // Kutubxona yuklanmasa sahifa buzilmaydi, faqat animatsiya bo'lmaydi
   if (typeof HoloOrb === "undefined") {
     console.error("HoloOrb could not be loaded.");
     return;

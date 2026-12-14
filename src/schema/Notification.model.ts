@@ -25,7 +25,6 @@ const notificationSchema = new Schema<Notification>(
   { timestamps: true },
 );
 
-// Mijozning xabarlarini tezroq olish uchun indeks:
 notificationSchema.index({ memberId: 1, createdAt: -1 });
 
 export default mongoose.model<Notification>("Notification", notificationSchema);

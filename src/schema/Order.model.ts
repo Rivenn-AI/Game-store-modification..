@@ -12,12 +12,10 @@ const orderSchema = new Schema<Order>(
       type: Number,
       required: true,
     },
-    // Discount for a full PC
     orderPcDiscount: {
       type: Number,
       default: 0,
     },
-    // Discount for the first order
     orderFirstDiscount: {
       type: Number,
       default: 0,
@@ -26,6 +24,9 @@ const orderSchema = new Schema<Order>(
       type: String,
       enum: OrderStatus,
       default: OrderStatus.PAUSE,
+    },
+    paymentKey: {
+      type: String,
     },
     memberId: {
       type: Schema.Types.ObjectId,

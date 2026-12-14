@@ -9,7 +9,6 @@ export interface Review {
   comment: string;
   createdAt: Date;
   updatedAt: Date;
-  /** Aggregate orqali biriktiriladigan maydon **/
   memberData?: Member;
 }
 

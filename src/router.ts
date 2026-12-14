@@ -49,7 +49,6 @@ router.get("/member/top-users", memberController.getTopUsers);
 
 router.get("/product/all", productController.getProducts);
 
-// Must stay above "/product/:id", otherwise "parts" is read as an id
 router.get("/product/parts", productController.getParts);
 
 router.get(
@@ -82,7 +81,6 @@ router.post(
   reviewController.createReview,
 );
 
-// Must stay above "/review/:productId", otherwise "latest" is read as a productId
 router.get("/review/latest", reviewController.getLatestReviews);
 
 router.get("/review/:productId", reviewController.getProductReviews);
@@ -118,6 +116,18 @@ router.post(
   "/order/update",
   memberController.verifyAuth,
   orderController.updateOrder,
+);
+
+router.post(
+  "/order/payment/start",
+  memberController.verifyAuth,
+  orderController.startPayment,
+);
+
+router.post(
+  "/order/payment/confirm",
+  memberController.verifyAuth,
+  orderController.confirmPayment,
 );
 /** ==============================
  *  NOTIFICATION ROUTES
